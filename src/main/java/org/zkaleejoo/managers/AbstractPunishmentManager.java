@@ -20,7 +20,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Level;
 
 public abstract class AbstractPunishmentManager implements IPunishmentManager {
 
@@ -78,7 +80,7 @@ public abstract class AbstractPunishmentManager implements IPunishmentManager {
 
     protected abstract void persistPlayerIdentity(UUID uuid, String name);
 
-    protected abstract void executeAfterHistoryLog(Runnable action);
+    protected abstract CompletableFuture<Integer> recordWarning(String targetName, String reason, String staff);
 
     protected abstract String getStorageLogTag();
 
@@ -340,30 +342,38 @@ public abstract class AbstractPunishmentManager implements IPunishmentManager {
         }
 
         String actor = getActorName(staff);
-        logHistory(targetName, "WARN", reason, actor, "N/A");
-
-        executeAfterHistoryLog(() -> {
-            int count = getHistoryCount(targetName, "WARN");
-
-            Player target = Bukkit.getPlayer(targetName);
-            if (target != null) {
-                target.sendMessage(prefixed(cfg().getMsgWarnReceived().replace("{reason}", reason)));
+        recordWarning(targetName, reason, actor).whenComplete((count, error) -> {
+            if (error != null) {
+                plugin.getLogger().log(Level.SEVERE, "Could not record warning for " + targetName, error);
+                FoliaCompat.runForSender(plugin, staff, () -> staff.sendMessage(
+                        prefixed(cfg().getHistoryWriteError().replace("{target}", targetName))));
+            } else if (count == 0) {
+                FoliaCompat.runForSender(plugin, staff,
+                        () -> staff.sendMessage(prefixed(getPlayerNotFoundInCacheMessage(targetName))));
+            } else if (plugin.isEnabled()) {
+                FoliaCompat.runGlobal(plugin, () -> announceWarning(targetName, reason, actor, silent, count));
             }
-
-            logStaffPunishment("WARN", actor, targetName);
-
-            if (!silent) {
-                String bcMsg = cfg().getBcWarn()
-                        .replace("{target}", targetName)
-                        .replace("{staff}", actor)
-                        .replace("{count}", String.valueOf(count))
-                        .replace("{reason}", reason);
-                broadcast(bcMsg);
-            }
-
-            checkWarnThresholds(targetName, count);
-            plugin.getDiscordManager().sendWebhook("warn", targetName, actor, reason, null, String.valueOf(count));
         });
+    }
+
+    private void announceWarning(String targetName, String reason, String actor, boolean silent, int count) {
+        Player target = Bukkit.getPlayerExact(targetName);
+        if (target != null) {
+            FoliaCompat.runForEntity(plugin, target, () ->
+                    target.sendMessage(prefixed(cfg().getMsgWarnReceived().replace("{reason}", reason))));
+        }
+
+        logStaffPunishment("WARN", actor, targetName);
+        if (!silent) {
+            String bcMsg = cfg().getBcWarn()
+                    .replace("{target}", targetName)
+                    .replace("{staff}", actor)
+                    .replace("{count}", String.valueOf(count))
+                    .replace("{reason}", reason);
+            broadcast(bcMsg);
+        }
+        checkWarnThresholds(targetName, count);
+        plugin.getDiscordManager().sendWebhook("warn", targetName, actor, reason, null, String.valueOf(count));
     }
 
     @Override

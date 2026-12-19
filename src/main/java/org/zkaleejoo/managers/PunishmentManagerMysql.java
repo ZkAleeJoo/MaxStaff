@@ -15,7 +15,13 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.logging.Level;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +35,9 @@ public class PunishmentManagerMysql extends AbstractPunishmentManager {
     private static final String SOUND_KICK_CONFIRM = "minecraft:entity.zombie.attack_iron_door";
     private static final String SOUND_BAN_CONFIRM = "minecraft:entity.lightning_bolt.thunder";
     private final DatabaseManager db;
+    // Preserve command order when /warn and /unwarn arrive on consecutive ticks.
+    private final ExecutorService historyWrites = Executors.newSingleThreadExecutor(
+            Thread.ofPlatform().name("MaxStaff-history").daemon(true).factory());
     private final Map<UUID, Long> muteCacheValidation = new ConcurrentHashMap<>();
     private static final long MUTE_CACHE_VALIDATION_MS = 3_000L;
     private static final long MUTE_CACHE_RETENTION_MS = 6L * 60L * 60L * 1_000L;
@@ -91,12 +100,13 @@ public class PunishmentManagerMysql extends AbstractPunishmentManager {
             muteCacheCleanupTask.cancel();
             muteCacheCleanupTask = null;
         }
-        db.close();
+        historyWrites.execute(db::close);
+        historyWrites.shutdown();
     }
 
     @Override
     protected UUID getUniqueId(String targetName) {
-        Player onlineTarget = Bukkit.getPlayer(targetName);
+        Player onlineTarget = Bukkit.getPlayerExact(targetName);
         if (onlineTarget != null) {
             persistPlayerIdentity(onlineTarget.getUniqueId(), onlineTarget.getName());
             return onlineTarget.getUniqueId();
@@ -115,43 +125,41 @@ public class PunishmentManagerMysql extends AbstractPunishmentManager {
         return null;
     }
 
-    private UUID resolveUuidFromNameCache(String targetName) {
-        try (Connection conn = db.getConnection();
-                PreparedStatement ps = conn.prepareStatement(
-                        "SELECT uuid FROM MaxStaff_name_cache WHERE LOWER(last_name) = LOWER(?) ORDER BY updated_at DESC LIMIT 1")) {
-            ps.setString(1, targetName);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return UUID.fromString(rs.getString("uuid"));
-                }
-            }
-        } catch (SQLException | IllegalArgumentException e) {
-            e.printStackTrace();
-        }
+    private static final List<String> NAME_LOOKUP = List.of(
+            "SELECT uuid FROM MaxStaff_name_cache WHERE LOWER(last_name) = LOWER(?) ORDER BY updated_at DESC LIMIT 1");
+    private static final List<String> PUNISHMENT_LOOKUP = List.of(
+            "SELECT uuid FROM MaxStaff_mutes WHERE LOWER(name) = LOWER(?) LIMIT 1",
+            "SELECT uuid FROM MaxStaff_bans WHERE LOWER(name) = LOWER(?) ORDER BY created_at DESC LIMIT 1",
+            "SELECT uuid FROM MaxStaff_history WHERE LOWER(name) = LOWER(?) ORDER BY created_at DESC, id DESC LIMIT 1");
 
-        return null;
+    private UUID resolveUuidFromNameCache(String targetName) {
+        return lookupUuid(targetName, NAME_LOOKUP);
     }
 
     private UUID resolveUuidFromPunishmentTables(String targetName) {
-        String[] queries = {
-                "SELECT uuid FROM MaxStaff_mutes WHERE LOWER(name) = LOWER(?) LIMIT 1",
-                "SELECT uuid FROM MaxStaff_bans WHERE LOWER(name) = LOWER(?) ORDER BY created_at DESC LIMIT 1",
-                "SELECT uuid FROM MaxStaff_history WHERE LOWER(name) = LOWER(?) ORDER BY created_at DESC LIMIT 1"
-        };
+        return lookupUuid(targetName, PUNISHMENT_LOOKUP);
+    }
 
+    private UUID lookupUuid(String targetName, List<String> queries) {
+        try (Connection conn = db.getConnection()) {
+            return lookupUuid(conn, targetName, queries);
+        } catch (SQLException | IllegalArgumentException e) {
+            plugin.getLogger().log(Level.WARNING, "Could not look up punishment identity", e);
+            return null;
+        }
+    }
+
+    private static UUID lookupUuid(Connection conn, String name, List<String> queries) throws SQLException {
         for (String query : queries) {
-            try (Connection conn = db.getConnection();
-                    PreparedStatement ps = conn.prepareStatement(query)) {
-                ps.setString(1, targetName);
+            try (PreparedStatement ps = conn.prepareStatement(query)) {
+                ps.setString(1, name);
                 try (ResultSet rs = ps.executeQuery()) {
                     if (rs.next()) {
                         return UUID.fromString(rs.getString("uuid"));
                     }
                 }
-            } catch (SQLException | IllegalArgumentException ignored) {
             }
         }
-
         return null;
     }
 
@@ -161,8 +169,11 @@ public class PunishmentManagerMysql extends AbstractPunishmentManager {
     }
 
     @Override
-    protected void executeAfterHistoryLog(Runnable action) {
-        FoliaCompat.runGlobalLater(plugin, action, 5L);
+    protected CompletableFuture<Integer> recordWarning(String targetName, String reason, String staff) {
+        return writeHistory(targetName, (conn, uuid) -> {
+            insertHistory(conn, uuid, targetName, "WARN", reason, staff, "N/A");
+            return countHistory(conn, uuid, "WARN");
+        });
     }
 
     @Override
@@ -763,34 +774,52 @@ public class PunishmentManagerMysql extends AbstractPunishmentManager {
         });
     }
 
+    @FunctionalInterface
+    private interface HistoryWrite {
+        int apply(Connection conn, UUID uuid) throws SQLException;
+    }
+
+    private CompletableFuture<Integer> writeHistory(String targetName, HistoryWrite write) {
+        Player online = Bukkit.getPlayerExact(targetName);
+        UUID onlineId = online == null ? null : online.getUniqueId();
+        return CompletableFuture.supplyAsync(() -> {
+            try (Connection conn = db.getConnection()) {
+                UUID uuid = onlineId != null ? onlineId : lookupUuid(conn, targetName, NAME_LOOKUP);
+                if (uuid == null) {
+                    uuid = lookupUuid(conn, targetName, PUNISHMENT_LOOKUP);
+                }
+                return uuid == null ? 0 : write.apply(conn, uuid);
+            } catch (SQLException e) {
+                throw new CompletionException(e);
+            }
+        }, historyWrites);
+    }
+
     @Override
     public void logHistory(String targetName, String type, String reason, String staff, String duration) {
-        FoliaCompat.runAsync(plugin, () -> {
-            UUID uuid = getUniqueId(targetName);
+        writeHistory(targetName, (conn, uuid) -> insertHistory(conn, uuid, targetName, type, reason, staff, duration))
+                .whenComplete((rows, error) -> {
+                    if (error != null) {
+                        plugin.getLogger().log(Level.SEVERE, "Could not write punishment history", error);
+                    } else if (rows == 0) {
+                        plugin.getLogger().warning("Skipping history log for unknown cached target: " + targetName);
+                    }
+                });
+    }
 
-            if (uuid == null) {
-                plugin.getLogger().warning("Skipping history log for unknown cached target: " + targetName);
-                return;
-            }
-
-            long createdAt = System.currentTimeMillis();
-            String cleanDuration = (duration == null || duration.isEmpty()) ? "N/A" : duration;
-
-            try (Connection conn = db.getConnection();
-                    PreparedStatement ps = conn.prepareStatement(
-                            "INSERT INTO MaxStaff_history (uuid, name, type, reason, staff, duration, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")) {
-                ps.setString(1, uuid.toString());
-                ps.setString(2, targetName);
-                ps.setString(3, type.toUpperCase());
-                ps.setString(4, reason);
-                ps.setString(5, staff);
-                ps.setString(6, cleanDuration);
-                ps.setLong(7, createdAt);
-                ps.executeUpdate();
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-        });
+    private static int insertHistory(Connection conn, UUID uuid, String name, String type, String reason, String staff,
+            String duration) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(
+                "INSERT INTO MaxStaff_history (uuid, name, type, reason, staff, duration, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")) {
+            ps.setString(1, uuid.toString());
+            ps.setString(2, name);
+            ps.setString(3, type.toUpperCase(Locale.ROOT));
+            ps.setString(4, reason);
+            ps.setString(5, staff);
+            ps.setString(6, duration == null || duration.isEmpty() ? "N/A" : duration);
+            ps.setLong(7, System.currentTimeMillis());
+            return ps.executeUpdate();
+        }
     }
 
     @Override
@@ -799,19 +828,24 @@ public class PunishmentManagerMysql extends AbstractPunishmentManager {
         if (uuid == null) {
             return 0;
         }
-        try (Connection conn = db.getConnection();
-                PreparedStatement ps = conn
-                        .prepareStatement("SELECT COUNT(*) FROM MaxStaff_history WHERE uuid = ? AND type = ?")) {
+        try (Connection conn = db.getConnection()) {
+            return countHistory(conn, uuid, type);
+        } catch (SQLException e) {
+            plugin.getLogger().log(Level.WARNING, "Could not count punishment history", e);
+            return 0;
+        }
+    }
+
+    private static int countHistory(Connection conn, UUID uuid, String type) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(
+                "SELECT COUNT(*) FROM MaxStaff_history WHERE uuid = ? AND type = ?")) {
             ps.setString(1, uuid.toString());
-            ps.setString(2, type.toUpperCase());
-            ResultSet rs = ps.executeQuery();
-            if (rs.next()) {
+            ps.setString(2, type.toUpperCase(Locale.ROOT));
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
                 return rs.getInt(1);
             }
-        } catch (SQLException e) {
-            e.printStackTrace();
         }
-        return 0;
     }
 
     @Override
@@ -855,56 +889,38 @@ public class PunishmentManagerMysql extends AbstractPunishmentManager {
 
     @Override
     public void resetHistory(String targetName, String type) {
-        UUID uuid = getUniqueId(targetName);
-        if (uuid == null) {
-            return;
-        }
-        FoliaCompat.runAsync(plugin, () -> {
-            try (Connection conn = db.getConnection()) {
-                if (type.equalsIgnoreCase("all")) {
-                    try (PreparedStatement ps = conn
-                            .prepareStatement("DELETE FROM MaxStaff_history WHERE uuid = ?")) {
-                        ps.setString(1, uuid.toString());
-                        ps.executeUpdate();
-                    }
-                } else {
-                    try (PreparedStatement ps = conn
-                            .prepareStatement("DELETE FROM MaxStaff_history WHERE uuid = ? AND type = ?")) {
-                        ps.setString(1, uuid.toString());
-                        ps.setString(2, type.toUpperCase());
-                        ps.executeUpdate();
-                    }
+        writeHistory(targetName, (conn, uuid) -> {
+            boolean all = type.equalsIgnoreCase("all");
+            String sql = all ? "DELETE FROM MaxStaff_history WHERE uuid = ?"
+                    : "DELETE FROM MaxStaff_history WHERE uuid = ? AND type = ?";
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setString(1, uuid.toString());
+                if (!all) {
+                    ps.setString(2, type.toUpperCase(Locale.ROOT));
                 }
-            } catch (SQLException e) {
-                e.printStackTrace();
+                return ps.executeUpdate();
+            }
+        }).whenComplete((rows, error) -> {
+            if (error != null) {
+                plugin.getLogger().log(Level.SEVERE, "Could not reset punishment history", error);
             }
         });
     }
 
     @Override
-    public boolean takeHistory(String targetName, String type, int amount) {
-        UUID uuid = getUniqueId(targetName);
-        if (uuid == null) {
-            return false;
+    public CompletableFuture<Integer> takeHistory(String targetName, String type, int amount) {
+        if (amount <= 0) {
+            return CompletableFuture.completedFuture(0);
         }
-        int current = getHistoryCount(targetName, type);
-        if (current <= 0) {
-            return false;
-        }
-
-        FoliaCompat.runAsync(plugin, () -> {
-            try (Connection conn = db.getConnection();
-                    PreparedStatement ps = conn.prepareStatement(
-                            "DELETE FROM MaxStaff_history WHERE uuid = ? AND type = ? ORDER BY id DESC LIMIT ?")) {
+        return writeHistory(targetName, (conn, uuid) -> {
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "DELETE FROM MaxStaff_history WHERE uuid = ? AND type = ? ORDER BY created_at DESC, id DESC LIMIT ?")) {
                 ps.setString(1, uuid.toString());
-                ps.setString(2, type.toUpperCase());
+                ps.setString(2, type.toUpperCase(Locale.ROOT));
                 ps.setInt(3, amount);
-                ps.executeUpdate();
-            } catch (SQLException e) {
-                e.printStackTrace();
+                return ps.executeUpdate();
             }
         });
-        return true;
     }
 
     @Override

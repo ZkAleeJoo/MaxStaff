@@ -6,10 +6,11 @@
  
     <groupId>org.zkaleejoo</groupId>
     <artifactId>MaxStaff</artifactId>
-    <version>2.0.2</version>
+    <version>2.0.3</version>
 
     <properties>
-        <maven.compiler.release>25</maven.compiler.release>
+        <maven.compiler.release>21</maven.compiler.release>
+        <paper.api.version>26.4.build.70-alpha</paper.api.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
@@ -36,7 +37,7 @@
         <dependency>
             <groupId>io.papermc.paper</groupId>
             <artifactId>paper-api</artifactId>
-            <version>[26.2.build,)</version>
+            <version>${paper.api.version}</version>
             <scope>provided</scope>
         </dependency>
 

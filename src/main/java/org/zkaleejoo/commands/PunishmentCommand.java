@@ -12,6 +12,7 @@ import org.zkaleejoo.utils.TimeUtils;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 public class PunishmentCommand implements CommandExecutor, TabCompleter {
@@ -24,31 +25,19 @@ public class PunishmentCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        String baseLabel = label.toLowerCase();
-
-        if (baseLabel.equals("tempban"))
-            baseLabel = "ban";
-        if (baseLabel.equals("tempmute"))
-            baseLabel = "mute";
-        if (baseLabel.equals("tempban-ip"))
-            baseLabel = "ban-ip";
-
-        String permission;
-        if (baseLabel.equals("history")) {
-            permission = "maxstaff.history";
-        } else if (baseLabel.equals("ban-ip")) {
-            permission = "maxstaff.punish.banip";
-        } else if (baseLabel.equals("unban-ip")) {
-            permission = "maxstaff.punish.unbanip";
-        } else {
-            permission = "maxstaff.punish." + baseLabel;
-        }
+        label = command.getName().toLowerCase(Locale.ROOT);
+        String permission = permissionFor(label);
 
         if (!CommandContextUtil.hasPermissionOrAdmin(sender, permission)) {
             plugin.getLogger().fine("[debug-perm] checkPerm failed in PunishmentCommand: staff=" + sender.getName()
                     + ", missingNode=" + permission + ", label=" + label);
             sender.sendMessage(MessageUtils.getColoredMessage(
                     plugin.getMainConfigManager().getPrefix() + plugin.getMainConfigManager().getNoPermission()));
+            return true;
+        }
+
+        if (label.equals("unwarn")) {
+            HistoryRemoval.unwarn(plugin, sender, args);
             return true;
         }
 
@@ -146,24 +135,22 @@ public class PunishmentCommand implements CommandExecutor, TabCompleter {
         return true;
     }
 
+    static String permissionFor(String label) {
+        return switch (label) {
+            case "history" -> "maxstaff.history";
+            case "tempban" -> "maxstaff.punish.ban";
+            case "tempmute" -> "maxstaff.punish.mute";
+            case "ban-ip", "tempban-ip" -> "maxstaff.punish.banip";
+            case "unban-ip" -> "maxstaff.punish.unbanip";
+            default -> "maxstaff.punish." + label;
+        };
+    }
+
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         List<String> completions = new ArrayList<>();
-        String baseLabel = label.toLowerCase();
-
-        if (baseLabel.equals("tempban"))
-            baseLabel = "ban";
-        if (baseLabel.equals("tempmute"))
-            baseLabel = "mute";
-        if (baseLabel.equals("tempban-ip"))
-            baseLabel = "ban-ip";
-
-        String permission = switch (baseLabel) {
-            case "history" -> "maxstaff.history";
-            case "ban-ip" -> "maxstaff.punish.banip";
-            case "unban-ip" -> "maxstaff.punish.unbanip";
-            default -> "maxstaff.punish" + baseLabel;
-        };
+        label = command.getName().toLowerCase(Locale.ROOT);
+        String permission = permissionFor(label);
 
         if (!CommandContextUtil.hasPermissionOrAdmin(sender, permission))
             return completions;
@@ -182,6 +169,10 @@ public class PunishmentCommand implements CommandExecutor, TabCompleter {
             return completions.stream()
                     .filter(s -> s.toLowerCase().startsWith(args[0].toLowerCase()))
                     .collect(Collectors.toList());
+        }
+
+        if (args.length == 2 && label.equals("unwarn")) {
+            return List.of("1", "2", "3").stream().filter(n -> n.startsWith(args[1])).toList();
         }
 
         if (args.length == 2) {

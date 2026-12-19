@@ -102,36 +102,7 @@ public class MainCommand implements CommandExecutor, TabCompleter {
                 sendNoPermission(player);
                 return true;
             }
-            if (args.length < 3) {
-                sender.sendMessage(MessageUtils.getColoredMessage(
-                        plugin.getMainConfigManager().getPrefix() + plugin.getMainConfigManager().getUseStaffTake()));
-                return true;
-            }
-
-            String target = args[1];
-            String type = args[2].toUpperCase();
-            int amount = 1;
-
-            if (args.length >= 4) {
-                try {
-                    amount = Integer.parseInt(args[3]);
-                } catch (NumberFormatException e) {
-                    sender.sendMessage(MessageUtils.getColoredMessage(plugin.getMainConfigManager().getPrefix()
-                            + plugin.getMainConfigManager().getTakeNumberInvalid()));
-                    return true;
-                }
-            }
-
-            if (plugin.getPunishmentManager().takeHistory(target, type, amount)) {
-                String msg = plugin.getMainConfigManager().getMsgTakeSuccess()
-                        .replace("{amount}", String.valueOf(amount))
-                        .replace("{type}", type)
-                        .replace("{target}", target);
-                sender.sendMessage(MessageUtils.getColoredMessage(plugin.getMainConfigManager().getPrefix() + msg));
-            } else {
-                sender.sendMessage(MessageUtils.getColoredMessage(plugin.getMainConfigManager().getPrefix()
-                        + plugin.getMainConfigManager().getPlayerNoHistory()));
-            }
+            HistoryRemoval.take(plugin, sender, args);
             return true;
         }
 
@@ -160,12 +131,13 @@ public class MainCommand implements CommandExecutor, TabCompleter {
                 case "ban", "tempban" -> "maxstaff.punish.ban";
                 case "kick" -> "maxstaff.punish.kick";
                 case "warn" -> "maxstaff.punish.warn";
+                case "unwarn" -> "maxstaff.punish.unwarn";
                 default -> null;
             };
 
             if (specificNode == null) {
                 sender.sendMessage(MessageUtils.getColoredMessage(plugin.getMainConfigManager().getPrefix()
-                        + "&cTipo no soportado. Usa: mute, ban, kick o warn."));
+                        + "&cTipo no soportado. Usa: mute, ban, kick, warn o unwarn."));
                 return true;
             }
 
@@ -232,7 +204,7 @@ public class MainCommand implements CommandExecutor, TabCompleter {
                 sender.sendMessage(MessageUtils
                         .getColoredMessage("&9> &a/MaxStaff cleanupbans &7- Remove expired bans/mutes from MySQL"));
                 sender.sendMessage(MessageUtils.getColoredMessage(
-                        "&9> &a/MaxStaff debugperm <player> <mute|ban|kick|warn> &7- Diagnose permissions"));
+                        "&9> &a/MaxStaff debugperm <player> <mute|ban|kick|warn|unwarn> &7- Diagnose permissions"));
             }
         } else {
             for (String line : helpLines) {
@@ -265,7 +237,7 @@ public class MainCommand implements CommandExecutor, TabCompleter {
             } else if (args[0].equalsIgnoreCase("take")) {
                 completions.addAll(Arrays.asList("BAN", "MUTE", "KICK", "WARN"));
             } else if (args[0].equalsIgnoreCase("debugperm")) {
-                completions.addAll(Arrays.asList("mute", "ban", "kick", "warn"));
+                completions.addAll(Arrays.asList("mute", "ban", "kick", "warn", "unwarn"));
             }
             return filterCompletions(completions, args[2]);
         }

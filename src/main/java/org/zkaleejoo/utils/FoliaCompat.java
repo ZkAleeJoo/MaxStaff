@@ -2,6 +2,7 @@ package org.zkaleejoo.utils;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Entity;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
@@ -85,6 +86,17 @@ public final class FoliaCompat {
             BukkitTask task = Bukkit.getScheduler().runTaskTimerAsynchronously(
                     plugin, runnable, delayTicks, periodTicks);
             return task::cancel;
+        }
+    }
+
+    public static void runForSender(Plugin plugin, CommandSender sender, Runnable runnable) {
+        if (!plugin.isEnabled()) {
+            return;
+        }
+        if (sender instanceof Entity entity) {
+            runForEntity(plugin, entity, runnable);
+        } else {
+            runGlobal(plugin, runnable);
         }
     }
 

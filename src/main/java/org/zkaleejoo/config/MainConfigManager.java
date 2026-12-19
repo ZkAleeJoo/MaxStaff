@@ -51,6 +51,7 @@ public class MainConfigManager {
     private String msgConsole, noReason, playerMuted, msgTeleport, helpTitle, msgUsage;
     private List<String> helpLines;
     private String msgOffline, msgNotMuted, msgUnbanSuccess, msgUnmuteSuccess, msgPunishProtected, msgInvalidMaterial;
+    private String unwarnUsage, unwarnSuccess, noWarnings, historyWriteError;
     private String playerClickPls;
     private String staffModeEnabled, staffModeDisabled, inventorySaved, inventoryRestored;
     private String cannotDrop, cannotPlace, msgInspect, msgVanishOn, msgVanishOff;
@@ -560,6 +561,11 @@ public class MainConfigManager {
                 "&cYou cannot sanction &e{target}&c: protected player.");
         msgUnbanSuccess = lang.getString("punishments.feedback.unban-success");
         msgUnmuteSuccess = lang.getString("punishments.feedback.unmute-success");
+        unwarnUsage = lang.getString("punishments.feedback.unwarn-usage", "&cUsage: /unwarn <player> [amount]");
+        unwarnSuccess = lang.getString("punishments.feedback.unwarn-success", "&aWarnings removed for {target}: {amount}");
+        noWarnings = lang.getString("punishments.feedback.no-warnings", "&cNo warnings found for {target}.");
+        historyWriteError = lang.getString("punishments.feedback.history-write-error",
+                "&cCould not save the history for {target}. Check the server log.");
         msgUsage = lang.getString("punishments.feedback.usage");
         msgPunishmentLimitExceeded = lang.getString("punishments.feedback.limit-exceeded",
                 "&cYou cannot apply &e{type}&c for &e{duration}&c. Your maximum allowed is &e{max}&c.");
@@ -1188,6 +1194,22 @@ public class MainConfigManager {
 
     public String getMsgUsage() {
         return msgUsage;
+    }
+
+    public String getUnwarnUsage() {
+        return unwarnUsage;
+    }
+
+    public String getUnwarnSuccess() {
+        return unwarnSuccess;
+    }
+
+    public String getNoWarnings() {
+        return noWarnings;
+    }
+
+    public String getHistoryWriteError() {
+        return historyWriteError;
     }
 
     public boolean isBroadcastEnabled() {

@@ -4,6 +4,7 @@ name: MaxStaff
 author: ZkAleeJoo
 api-version: '1.21'
 folia-supported: true
+softdepend: [PlaceholderAPI]
 
 commands:
   MaxStaff:
@@ -39,6 +40,10 @@ commands:
   warn:
     description: Warn a player
     permission: maxstaff.punish.warn
+  unwarn:
+    description: Remove the most recent warnings from a player's history
+    permission: maxstaff.punish.unwarn
+    usage: /unwarn <player> [amount]
   history:
     description: View sanction history
     permission: maxstaff.history
@@ -111,6 +116,7 @@ permissions:
       maxstaff.punish.mute: true 
       maxstaff.punish.kick: true
       maxstaff.punish.warn: true
+      maxstaff.punish.unwarn: true
       maxstaff.punish.unban: true
       maxstaff.punish.unmute: true
       maxstaff.see.vanish: true
@@ -152,6 +158,9 @@ permissions:
     default: op
   maxstaff.punish.warn:
     description: Allows using /warn.
+    default: op
+  maxstaff.punish.unwarn:
+    description: Allows using /unwarn.
     default: op
   maxstaff.punish.unban:
     description: Allows using /unban.

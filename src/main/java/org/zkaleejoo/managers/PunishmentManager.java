@@ -9,6 +9,11 @@ import org.zkaleejoo.MaxStaff;
 import org.zkaleejoo.config.CustomConfig;
 import org.zkaleejoo.utils.BanUtils;
 
+import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -16,11 +21,15 @@ import java.util.List;
 import java.util.UUID;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Level;
 
 public class PunishmentManager extends AbstractPunishmentManager {
 
     private final CustomConfig dataFile;
+    private final Object writeLock = new Object();
+    private List<CompletableFuture<Void>> pendingSaves = new ArrayList<>();
     private final Map<String, UUID> nameToUuidCache = new ConcurrentHashMap<>();
 
     public PunishmentManager(MaxStaff plugin) {
@@ -69,34 +78,17 @@ public class PunishmentManager extends AbstractPunishmentManager {
     @Override
     protected UUID getUniqueId(String targetName) {
         String normalizedName = normalizeName(targetName);
-        Player onlineTarget = Bukkit.getPlayer(targetName);
+        Player onlineTarget = Bukkit.getPlayerExact(targetName);
         if (onlineTarget != null) {
             UUID uuid = onlineTarget.getUniqueId();
             updateNameCache(normalizedName, uuid);
             return uuid;
         }
 
-        UUID cached = nameToUuidCache.get(normalizedName);
-        if (cached != null) {
-            return cached;
-        }
-
-        String cachedUUID = dataFile.getConfig().getString("uuid-cache." + normalizedName);
-        if (cachedUUID == null || cachedUUID.isBlank()) {
-            return null;
-        }
-
-        try {
-            UUID resolved = UUID.fromString(cachedUUID);
-            nameToUuidCache.put(normalizedName, resolved);
-            return resolved;
-        } catch (IllegalArgumentException ex) {
-            plugin.getLogger().warning("Invalid cached UUID for player " + targetName + ": " + cachedUUID);
-            return null;
-        }
+        return nameToUuidCache.get(normalizedName);
     }
 
-    private void updateNameCache(String name, UUID uuid) {
+    private synchronized void updateNameCache(String name, UUID uuid) {
         UUID cached = nameToUuidCache.get(name);
         if (uuid.equals(cached)) {
             return;
@@ -117,12 +109,17 @@ public class PunishmentManager extends AbstractPunishmentManager {
     }
 
     @Override
-    protected void executeAfterHistoryLog(Runnable action) {
-        action.run();
+    protected synchronized CompletableFuture<Integer> recordWarning(String targetName, String reason, String staff) {
+        UUID uuid = getUniqueId(targetName);
+        if (uuid == null) {
+            return CompletableFuture.completedFuture(0);
+        }
+        int count = appendHistory(uuid, "WARN", reason, staff, "N/A");
+        return saveConfigAsync().thenApply(unused -> count);
     }
 
     @Override
-    protected void saveMute(UUID uuid, String reason, String staffName, long expiry) {
+    protected synchronized void saveMute(UUID uuid, String reason, String staffName, long expiry) {
         FileConfiguration data = dataFile.getConfig();
         data.set("mutes." + uuid + ".reason", reason);
         data.set("mutes." + uuid + ".expiry", expiry);
@@ -131,7 +128,7 @@ public class PunishmentManager extends AbstractPunishmentManager {
     }
 
     @Override
-    protected boolean removeMute(UUID uuid) {
+    protected synchronized boolean removeMute(UUID uuid) {
         FileConfiguration data = dataFile.getConfig();
         if (!data.contains("mutes." + uuid)) {
             return false;
@@ -143,7 +140,7 @@ public class PunishmentManager extends AbstractPunishmentManager {
     }
 
     @Override
-    protected boolean removeMuteByName(String targetName) {
+    protected synchronized boolean removeMuteByName(String targetName) {
         Player onlineTarget = Bukkit.getPlayerExact(targetName);
         if (onlineTarget != null && removeMute(onlineTarget.getUniqueId())) {
             return true;
@@ -187,21 +184,25 @@ public class PunishmentManager extends AbstractPunishmentManager {
     }
 
     @Override
-    protected void removeMuteAsync(UUID uuid) {
+    protected synchronized void removeMuteAsync(UUID uuid) {
         dataFile.getConfig().set("mutes." + uuid, null);
         saveConfigAsync();
     }
 
     @Override
-    public void logHistory(String targetName, String type, String reason, String staff, String duration) {
+    public synchronized void logHistory(String targetName, String type, String reason, String staff, String duration) {
         UUID uuid = getUniqueId(targetName);
         if (uuid == null) {
             plugin.getLogger().warning("Skipping history log for unknown cached target: " + targetName);
             return;
         }
 
-        FileConfiguration data = dataFile.getConfig();
+        appendHistory(uuid, type, reason, staff, duration);
+        saveConfigAsync();
+    }
 
+    private int appendHistory(UUID uuid, String type, String reason, String staff, String duration) {
+        FileConfiguration data = dataFile.getConfig();
         int current = data.getInt("history." + uuid + "." + type, 0);
         data.set("history." + uuid + "." + type, current + 1);
 
@@ -214,11 +215,11 @@ public class PunishmentManager extends AbstractPunishmentManager {
         details.add(timestamp + "|" + staff + "|" + cleanReason + "|" + cleanDuration);
 
         data.set(pathDetails, details);
-        saveConfigAsync();
+        return current + 1;
     }
 
     @Override
-    public int getHistoryCount(String targetName, String type) {
+    public synchronized int getHistoryCount(String targetName, String type) {
         UUID uuid = getUniqueId(targetName);
         if (uuid == null) {
             return 0;
@@ -227,7 +228,7 @@ public class PunishmentManager extends AbstractPunishmentManager {
     }
 
     @Override
-    public List<String> getHistoryDetails(String targetName, String type) {
+    public synchronized List<String> getHistoryDetails(String targetName, String type) {
         UUID uuid = getUniqueId(targetName);
         if (uuid == null) {
             return new ArrayList<>();
@@ -236,7 +237,7 @@ public class PunishmentManager extends AbstractPunishmentManager {
     }
 
     @Override
-    public List<ActivePunishmentRecord> getActivePunishments() {
+    public synchronized List<ActivePunishmentRecord> getActivePunishments() {
         List<ActivePunishmentRecord> records = new ArrayList<>(BanUtils.getActivePlayerBans());
         records.addAll(BanUtils.getActiveIpBans());
 
@@ -277,7 +278,7 @@ public class PunishmentManager extends AbstractPunishmentManager {
         return records;
     }
 
-    private String resolveCachedName(UUID uuid) {
+    private synchronized String resolveCachedName(UUID uuid) {
         ConfigurationSection cacheSection = dataFile.getConfig().getConfigurationSection("uuid-cache");
         if (cacheSection != null) {
             String uuidText = uuid.toString();
@@ -293,7 +294,7 @@ public class PunishmentManager extends AbstractPunishmentManager {
     }
 
     @Override
-    public void resetHistory(String targetName, String type) {
+    public synchronized void resetHistory(String targetName, String type) {
         UUID uuid = getUniqueId(targetName);
         if (uuid == null) {
             return;
@@ -311,22 +312,29 @@ public class PunishmentManager extends AbstractPunishmentManager {
     }
 
     @Override
-    public boolean takeHistory(String targetName, String type, int amount) {
+    public synchronized CompletableFuture<Integer> takeHistory(String targetName, String type, int amount) {
         UUID uuid = getUniqueId(targetName);
-        if (uuid == null) {
-            return false;
+        if (uuid == null || amount <= 0) {
+            return CompletableFuture.completedFuture(0);
         }
-        FileConfiguration data = dataFile.getConfig();
-        String path = "history." + uuid + "." + type.toUpperCase();
+        int removed = removeLatest(dataFile.getConfig(), uuid, type.toUpperCase(Locale.ROOT), amount);
+        return removed == 0 ? CompletableFuture.completedFuture(0) : saveConfigAsync().thenApply(unused -> removed);
+    }
 
-        int current = data.getInt(path, 0);
-        if (current <= 0) {
-            return false;
+    static int removeLatest(FileConfiguration data, UUID uuid, String type, int amount) {
+        String countPath = "history." + uuid + "." + type;
+        String detailsPath = "history-details." + uuid + "." + type;
+        int current = data.getInt(countPath, 0);
+        if (current <= 0 || amount <= 0) {
+            return 0;
         }
-
-        data.set(path, Math.max(0, current - amount));
-        saveConfigAsync();
-        return true;
+        int removed = Math.min(current, amount);
+        List<String> details = data.getStringList(detailsPath);
+        // YAML appends records in chronological order. Older files can contain counters without details.
+        details.subList(Math.max(0, details.size() - removed), details.size()).clear();
+        data.set(countPath, current - removed);
+        data.set(detailsPath, details.isEmpty() ? null : details);
+        return removed;
     }
 
     @Override
@@ -335,13 +343,13 @@ public class PunishmentManager extends AbstractPunishmentManager {
     }
 
     @Override
-    protected void persistPlayerIP(UUID uuid, String ip) {
+    protected synchronized void persistPlayerIP(UUID uuid, String ip) {
         dataFile.getConfig().set("ip-cache." + uuid, ip);
         saveConfigAsync();
     }
 
     @Override
-    protected String getCachedIP(UUID uuid) {
+    protected synchronized String getCachedIP(UUID uuid) {
         return dataFile.getConfig().getString("ip-cache." + uuid);
     }
 
@@ -351,7 +359,7 @@ public class PunishmentManager extends AbstractPunishmentManager {
     }
 
     @Override
-    public List<UUID> getAllAccountsByIP(String ip) {
+    public synchronized List<UUID> getAllAccountsByIP(String ip) {
         List<UUID> alts = new ArrayList<>();
         ConfigurationSection section = dataFile.getConfig().getConfigurationSection("ip-cache");
         if (section == null) {
@@ -369,16 +377,65 @@ public class PunishmentManager extends AbstractPunishmentManager {
         return alts;
     }
 
-    private void saveConfigAsync() {
-        FoliaCompat.runAsync(plugin, () -> {
-            dataFile.saveConfig();
-        });
+    // All data.yml mutations and snapshots share the manager lock. Disk I/O only holds writeLock.
+    private synchronized CompletableFuture<Void> saveConfigAsync() {
+        // Complete individual requests in order. Dependent stages on one future can run in reverse.
+        CompletableFuture<Void> save = new CompletableFuture<>();
+        pendingSaves.add(save);
+        if (pendingSaves.size() == 1) {
+            FoliaCompat.runAsync(plugin, this::flushPendingSave);
+        }
+        return save;
+    }
+
+    private void flushPendingSave() {
+        synchronized (writeLock) {
+            List<CompletableFuture<Void>> saves;
+            String snapshot;
+            synchronized (this) {
+                if (pendingSaves.isEmpty()) {
+                    return;
+                }
+                saves = pendingSaves;
+                pendingSaves = new ArrayList<>();
+                try {
+                    snapshot = dataFile.getConfig().saveToString();
+                } catch (RuntimeException e) {
+                    failSaves(saves, e);
+                    return;
+                }
+            }
+            try {
+                writeSnapshot(plugin.getDataFolder().toPath().resolve("data.yml"), snapshot);
+                saves.forEach(save -> save.complete(null));
+            } catch (IOException | RuntimeException e) {
+                failSaves(saves, e);
+            }
+        }
+    }
+
+    private void failSaves(List<CompletableFuture<Void>> saves, Exception error) {
+        plugin.getLogger().log(Level.SEVERE, "Could not save data.yml", error);
+        saves.forEach(save -> save.completeExceptionally(error));
+    }
+
+    static void writeSnapshot(Path target, String snapshot) throws IOException {
+        Path temp = Files.createTempFile(target.getParent(), "data-", ".tmp");
+        try {
+            Files.writeString(temp, snapshot);
+            try {
+                Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException unsupported) {
+                Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(temp);
+        }
     }
 
     @Override
     public void close() {
-        dataFile.saveConfig();
+        flushPendingSave();
         super.close();
     }
-
 }

@@ -3,6 +3,7 @@ package org.zkaleejoo.managers;
 import org.bukkit.command.CommandSender;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 public interface IPunishmentManager {
     void logHistory(String targetName, String type, String reason, String staff, String duration);
@@ -35,7 +36,7 @@ public interface IPunishmentManager {
 
     void resetHistory(String targetName, String type);
 
-    boolean takeHistory(String targetName, String type, int amount);
+    CompletableFuture<Integer> takeHistory(String targetName, String type, int amount);
 
     List<ActivePunishmentRecord> getActivePunishments();
 

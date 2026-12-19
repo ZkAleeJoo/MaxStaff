@@ -25,7 +25,7 @@ public final class MaxStaffCommandRegistrar {
 
     private static final String[] PUNISHMENT_COMMANDS = {
             "ban", "tempban", "mute", "tempmute", "kick",
-            "unban", "unmute", "warn", "history",
+            "unban", "unmute", "warn", "unwarn", "history",
             "ban-ip", "tempban-ip", "unban-ip"
     };
 
