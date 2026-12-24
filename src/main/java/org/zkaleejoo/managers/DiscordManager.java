@@ -38,6 +38,11 @@ public class DiscordManager {
     }
 
     public void sendReportWebhook(String reporter, String target, String reason, String world, int x, int y, int z) {
+        sendReportWebhook(reporter, target, reason, world, x, y, z, null, 0L);
+    }
+
+    public void sendReportWebhook(String reporter, String target, String reason, String world, int x, int y, int z,
+            String id, long sequence) {
         Map<String, String> placeholders = new HashMap<>();
         placeholders.put("reporter", reporter != null ? reporter : "Unknown");
         placeholders.put("target", target != null ? target : "Unknown");
@@ -46,6 +51,8 @@ public class DiscordManager {
         placeholders.put("x", String.valueOf(x));
         placeholders.put("y", String.valueOf(y));
         placeholders.put("z", String.valueOf(z));
+        placeholders.put("id", id != null ? id : "N/A");
+        placeholders.put("sequence", sequence > 0 ? String.valueOf(sequence) : "0");
         placeholders.put("timestamp", new SimpleDateFormat("dd/MM/yyyy HH:mm").format(new Date()));
 
         String type = "new";
@@ -54,6 +61,28 @@ public class DiscordManager {
         }
 
         sendWebhook(type, placeholders, reporter != null ? reporter : target);
+    }
+
+    public void sendReportActionWebhook(String actionType, ReportRecord report, String staffName, String resolution) {
+        if (report == null || actionType == null || actionType.isBlank()) {
+            return;
+        }
+        Map<String, String> placeholders = new HashMap<>();
+        placeholders.put("id", report.id());
+        placeholders.put("sequence", String.valueOf(report.sequentialIndex()));
+        placeholders.put("reporter", report.reporterName() != null ? report.reporterName() : "Unknown");
+        placeholders.put("target", report.targetName() != null ? report.targetName() : "Unknown");
+        placeholders.put("reason", report.reason() != null ? report.reason() : "No reason provided");
+        placeholders.put("world", report.world() != null ? report.world() : "Unknown");
+        placeholders.put("x", String.valueOf(report.x()));
+        placeholders.put("y", String.valueOf(report.y()));
+        placeholders.put("z", String.valueOf(report.z()));
+        placeholders.put("staff", staffName != null ? staffName : "Staff");
+        placeholders.put("status", report.status().name());
+        placeholders.put("resolution", resolution != null ? resolution : report.status().name());
+        placeholders.put("timestamp", new SimpleDateFormat("dd/MM/yyyy HH:mm").format(new Date()));
+
+        sendWebhook(actionType, placeholders, staffName != null ? staffName : report.targetName());
     }
 
     public void sendXrayAlertWebhook(String player, String mineral, String world, int x, int y, int z, int rate,

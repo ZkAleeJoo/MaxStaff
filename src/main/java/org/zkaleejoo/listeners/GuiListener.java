@@ -42,6 +42,7 @@ public class GuiListener implements Listener {
     private final NamespacedKey actionKey;
     private final NamespacedKey reviveTargetKey;
     private final NamespacedKey targetPlayerKey;
+    private final NamespacedKey reportIdKey;
 
     private final Map<UUID, InvSeeSyncTask> activeSyncSessions = new ConcurrentHashMap<>();
 
@@ -52,6 +53,7 @@ public class GuiListener implements Listener {
         this.actionKey = new NamespacedKey(plugin, "gui_action");
         this.reviveTargetKey = new NamespacedKey(plugin, "revive_target");
         this.targetPlayerKey = new NamespacedKey(plugin, "target_player");
+        this.reportIdKey = new NamespacedKey(plugin, "report_id");
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -79,7 +81,7 @@ public class GuiListener implements Listener {
         if (item.getType() == config.getBorderMaterial())
             return;
 
-        handleMenuAction(player, item, holder, config);
+        handleMenuAction(player, item, holder, config, event.getClick());
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -322,7 +324,8 @@ public class GuiListener implements Listener {
         return item.clone();
     }
 
-    private void handleMenuAction(Player player, ItemStack item, MaxStaffHolder holder, MainConfigManager config) {
+    private void handleMenuAction(Player player, ItemStack item, MaxStaffHolder holder, MainConfigManager config,
+            ClickType clickType) {
         String menuType = holder.getMenuType();
         String targetName = holder.getTargetName();
 
@@ -330,7 +333,7 @@ public class GuiListener implements Listener {
             case "INFO" -> handleInfoMenu(player, item, targetName, config);
             case "PLAYERS" -> handlePlayersMenu(player, item, config);
             case "XRAY" -> handleXrayMenu(player, item, config);
-            case "SANCTIONS" -> handleSanctionMenu(player, item, targetName, config);
+            case "SANCTIONS" -> handleSanctionMenu(player, item, holder, targetName, config);
             case "REASONS" -> handleReasonsMenu(player, item, holder, config);
             case "HISTORY" -> handleHistoryMenu(player, item, targetName, config);
             case "GAMEMODE" -> handleGameModeMenu(player, item, config);
@@ -339,6 +342,9 @@ public class GuiListener implements Listener {
             case "REVIVE" -> handleReviveMenu(player, item, config);
             case "PERMISSIONS" -> handlePermissionsMenu(player, item, holder, config);
             case "ACTIVE_PUNISHMENTS" -> handleActivePunishmentsMenu(player, item, holder, config);
+            case "REPORTS_LIST" -> handleReportsListMenu(player, item, holder, config, clickType);
+            case "REPORTS_DETAIL" -> handleReportsDetailMenu(player, item, holder, config, clickType);
+            case "REPORTS_CONFIRM" -> handleReportsConfirmMenu(player, item, holder, config);
         }
     }
 
@@ -480,20 +486,30 @@ public class GuiListener implements Listener {
         player.closeInventory();
     }
 
-    private void handleSanctionMenu(Player player, ItemStack item, String targetName, MainConfigManager config) {
+    private void handleSanctionMenu(Player player, ItemStack item, MaxStaffHolder holder, String targetName,
+            MainConfigManager config) {
         Material mat = item.getType();
         clickSound(player, Sound.UI_BUTTON_CLICK);
 
         if (mat == config.getNavBackMat()) {
+            if (holder.getData("returnReportId") instanceof String returnReportId) {
+                org.zkaleejoo.managers.ReportFilter returnFilter = org.zkaleejoo.managers.ReportFilter
+                        .fromString(holder.getData("returnFilter") instanceof String raw ? raw : null);
+                int returnPage = holder.getData("returnPage") instanceof Integer p ? p : 0;
+                String returnTarget = holder.getData("returnTargetFilter") instanceof String tf ? tf : null;
+                plugin.getGuiManager().openReportDetailMenu(player, returnReportId, returnFilter, returnPage,
+                        returnTarget);
+                return;
+            }
             Optional.ofNullable(Bukkit.getPlayer(targetName))
                     .ifPresent(target -> plugin.getGuiManager().openUserInfoMenu(player, target));
-        } else if (mat == Material.IRON_SWORD) {
+        } else if (mat == config.getGuiSanctionBanMat() || mat == Material.IRON_SWORD) {
             if (checkPerm(player, "maxstaff.punish.ban"))
                 plugin.getGuiManager().openReasonsMenu(player, targetName, "BAN", 0);
-        } else if (mat == Material.PAPER) {
+        } else if (mat == config.getGuiSanctionMuteMat() || mat == Material.PAPER) {
             if (checkPerm(player, "maxstaff.punish.mute"))
                 plugin.getGuiManager().openReasonsMenu(player, targetName, "MUTE", 0);
-        } else if (mat == Material.FEATHER) {
+        } else if (mat == config.getGuiSanctionKickMat() || mat == Material.FEATHER) {
             if (checkPerm(player, "maxstaff.punish.kick"))
                 plugin.getGuiManager().openReasonsMenu(player, targetName, "KICK", 0);
         }
@@ -785,6 +801,460 @@ public class GuiListener implements Listener {
                 .replace("{cause}", snapshot.deathCause())));
 
         plugin.getGuiManager().openReviveMenu(player, page);
+    }
+
+    private void handleReportsListMenu(Player player, ItemStack item, MaxStaffHolder holder,
+            MainConfigManager config, ClickType clickType) {
+        if (!item.hasItemMeta()) {
+            return;
+        }
+        ItemMeta meta = item.getItemMeta();
+        String action = meta.getPersistentDataContainer().get(Objects.requireNonNull(actionKey),
+                Objects.requireNonNull(PersistentDataType.STRING));
+        if (action == null || "report_noop".equals(action) || "border".equals(action)) {
+            return;
+        }
+
+        org.zkaleejoo.managers.ReportFilter currentFilter = org.zkaleejoo.managers.ReportFilter
+                .fromString(holder.getData("filter") instanceof String raw ? raw : null);
+        int currentPage = holder.getData("page") instanceof Integer p ? p : 0;
+        String targetFilter = holder.getData("targetFilter") instanceof String tf ? tf : null;
+        int closedCount = holder.getData("closedCount") instanceof Integer c ? c : 0;
+
+        switch (action) {
+            case "report_filter_open" -> {
+                clickSound(player, Sound.UI_BUTTON_CLICK);
+                plugin.getGuiManager().openReportsMenu(player, org.zkaleejoo.managers.ReportFilter.OPEN, 0,
+                        targetFilter);
+            }
+            case "report_filter_claimed" -> {
+                clickSound(player, Sound.UI_BUTTON_CLICK);
+                plugin.getGuiManager().openReportsMenu(player, org.zkaleejoo.managers.ReportFilter.CLAIMED, 0,
+                        targetFilter);
+            }
+            case "report_filter_mine" -> {
+                clickSound(player, Sound.UI_BUTTON_CLICK);
+                plugin.getGuiManager().openReportsMenu(player, org.zkaleejoo.managers.ReportFilter.MINE, 0,
+                        targetFilter);
+            }
+            case "report_filter_closed" -> {
+                clickSound(player, Sound.UI_BUTTON_CLICK);
+                plugin.getGuiManager().openReportsMenu(player, org.zkaleejoo.managers.ReportFilter.CLOSED, 0,
+                        targetFilter);
+            }
+            case "report_filter_all" -> {
+                clickSound(player, Sound.UI_BUTTON_CLICK);
+                plugin.getGuiManager().openReportsMenu(player, org.zkaleejoo.managers.ReportFilter.ALL, 0,
+                        targetFilter);
+            }
+            case "report_clear_target" -> {
+                clickSound(player, Sound.UI_BUTTON_CLICK);
+                plugin.getGuiManager().openReportsMenu(player, currentFilter, 0, null);
+            }
+            case "report_prev_page" -> {
+                clickSound(player, Sound.UI_BUTTON_CLICK);
+                plugin.getGuiManager().openReportsMenu(player, currentFilter, Math.max(0, currentPage - 1),
+                        targetFilter);
+            }
+            case "report_next_page" -> {
+                clickSound(player, Sound.UI_BUTTON_CLICK);
+                plugin.getGuiManager().openReportsMenu(player, currentFilter, currentPage + 1, targetFilter);
+            }
+            case "report_refresh" -> {
+                clickSound(player, Sound.UI_BUTTON_CLICK);
+                plugin.getGuiManager().openReportsMenu(player, currentFilter, currentPage, targetFilter);
+            }
+            case "report_purge_prompt" -> {
+                if (!checkPerm(player, "maxstaff.reports.delete")) {
+                    return;
+                }
+                clickSound(player, Sound.UI_BUTTON_CLICK);
+                plugin.getGuiManager().openReportPurgeConfirmMenu(player, closedCount, currentFilter, currentPage,
+                        targetFilter);
+            }
+            case "report_entry" -> {
+                String reportId = meta.getPersistentDataContainer().get(Objects.requireNonNull(reportIdKey),
+                        Objects.requireNonNull(PersistentDataType.STRING));
+                if (reportId == null || reportId.isBlank()) {
+                    return;
+                }
+                if (clickType == ClickType.RIGHT) {
+                    teleportStaffToReportTarget(player, reportId, config);
+                } else if (clickType == ClickType.SHIFT_LEFT) {
+                    if (!checkPerm(player, "maxstaff.reports.manage")) {
+                        return;
+                    }
+                    plugin.getReportManager().claimReportAsync(player, reportId).whenComplete((result, err) ->
+                            FoliaCompat.runForEntity(plugin, player, () -> {
+                                if (!player.isOnline()) {
+                                    return;
+                                }
+                                sendReportActionFeedback(player, result, config.getReportsClaimSuccess(),
+                                        Sound.ENTITY_EXPERIENCE_ORB_PICKUP, config);
+                                plugin.getGuiManager().openReportsMenu(player, currentFilter, currentPage,
+                                        targetFilter);
+                            }));
+                } else {
+                    clickSound(player, Sound.UI_BUTTON_CLICK);
+                    plugin.getGuiManager().openReportDetailMenu(player, reportId, currentFilter, currentPage,
+                            targetFilter);
+                }
+            }
+            default -> {
+            }
+        }
+    }
+
+    private void handleReportsDetailMenu(Player player, ItemStack item, MaxStaffHolder holder,
+            MainConfigManager config, ClickType clickType) {
+        if (!item.hasItemMeta()) {
+            return;
+        }
+        ItemMeta meta = item.getItemMeta();
+        String action = meta.getPersistentDataContainer().get(Objects.requireNonNull(actionKey),
+                Objects.requireNonNull(PersistentDataType.STRING));
+        if (action == null || "report_noop".equals(action) || "border".equals(action)) {
+            return;
+        }
+
+        String reportId = holder.getData("reportId") instanceof String id ? id : null;
+        long sequence = holder.getData("sequence") instanceof Long s ? s : 0L;
+        org.zkaleejoo.managers.ReportFilter returnFilter = org.zkaleejoo.managers.ReportFilter
+                .fromString(holder.getData("filter") instanceof String raw ? raw : null);
+        int returnPage = holder.getData("page") instanceof Integer p ? p : 0;
+        String returnTargetFilter = holder.getData("targetFilter") instanceof String tf ? tf : null;
+        String targetName = holder.getTargetName();
+
+        if ("report_back_list".equals(action)) {
+            clickSound(player, Sound.UI_BUTTON_CLICK);
+            plugin.getGuiManager().openReportsMenu(player, returnFilter, returnPage, returnTargetFilter);
+            return;
+        }
+
+        if (reportId == null || reportId.isBlank()) {
+            return;
+        }
+
+        switch (action) {
+            case "report_claim" -> {
+                if (!checkPerm(player, "maxstaff.reports.manage")) {
+                    return;
+                }
+                plugin.getReportManager().claimReportAsync(player, reportId).whenComplete((result, err) ->
+                        FoliaCompat.runForEntity(plugin, player, () -> {
+                            if (!player.isOnline()) {
+                                return;
+                            }
+                            sendReportActionFeedback(player, result, config.getReportsClaimSuccess(),
+                                    Sound.ENTITY_EXPERIENCE_ORB_PICKUP, config);
+                            plugin.getGuiManager().openReportDetailMenu(player, reportId, returnFilter, returnPage,
+                                    returnTargetFilter);
+                        }));
+            }
+            case "report_unclaim" -> {
+                if (!checkPerm(player, "maxstaff.reports.manage")) {
+                    return;
+                }
+                plugin.getReportManager().unclaimReportAsync(player, reportId).whenComplete((result, err) ->
+                        FoliaCompat.runForEntity(plugin, player, () -> {
+                            if (!player.isOnline()) {
+                                return;
+                            }
+                            sendReportActionFeedback(player, result, config.getReportsUnclaimSuccess(),
+                                    Sound.UI_BUTTON_CLICK, config);
+                            plugin.getGuiManager().openReportDetailMenu(player, reportId, returnFilter, returnPage,
+                                    returnTargetFilter);
+                        }));
+            }
+            case "report_resolve" -> {
+                if (!checkPerm(player, "maxstaff.reports.manage")) {
+                    return;
+                }
+                plugin.getReportManager()
+                        .closeReportAsync(player, reportId, org.zkaleejoo.managers.ReportStatus.RESOLVED)
+                        .whenComplete((result, err) -> FoliaCompat.runForEntity(plugin, player, () -> {
+                            if (!player.isOnline()) {
+                                return;
+                            }
+                            sendReportActionFeedback(player, result, config.getReportsResolveSuccess(),
+                                    Sound.ENTITY_PLAYER_LEVELUP, config);
+                            plugin.getGuiManager().openReportDetailMenu(player, reportId, returnFilter, returnPage,
+                                    returnTargetFilter);
+                        }));
+            }
+            case "report_reject" -> {
+                if (!checkPerm(player, "maxstaff.reports.manage")) {
+                    return;
+                }
+                plugin.getReportManager()
+                        .closeReportAsync(player, reportId, org.zkaleejoo.managers.ReportStatus.REJECTED)
+                        .whenComplete((result, err) -> FoliaCompat.runForEntity(plugin, player, () -> {
+                            if (!player.isOnline()) {
+                                return;
+                            }
+                            sendReportActionFeedback(player, result, config.getReportsRejectSuccess(),
+                                    Sound.BLOCK_NOTE_BLOCK_BASS, config);
+                            plugin.getGuiManager().openReportDetailMenu(player, reportId, returnFilter, returnPage,
+                                    returnTargetFilter);
+                        }));
+            }
+            case "report_tp" -> {
+                if (clickType == ClickType.RIGHT) {
+                    teleportStaffToReportLocation(player, reportId, config);
+                } else {
+                    teleportStaffToReportTarget(player, reportId, config);
+                }
+            }
+            case "report_inspect" -> {
+                if (targetName == null || targetName.isBlank()) {
+                    return;
+                }
+                Player target = Bukkit.getPlayerExact(targetName);
+                if (target != null && target.isOnline()) {
+                    clickSound(player, Sound.UI_BUTTON_CLICK);
+                    plugin.getGuiManager().openUserInfoMenu(player, target);
+                } else if (checkPerm(player, "maxstaff.history")) {
+                    clickSound(player, Sound.UI_BUTTON_CLICK);
+                    plugin.getGuiManager().openHistoryMenu(player, targetName);
+                }
+            }
+            case "report_freeze" -> {
+                if (!plugin.isModuleEnabled("freeze")) {
+                    clickSound(player, Sound.ENTITY_VILLAGER_NO);
+                    player.sendMessage(MessageUtils.getColoredMessage(config.getPrefix()
+                            + config.getReportsModuleUnavailable().replace("{module}", "freeze")));
+                    return;
+                }
+                if (!checkPerm(player, "maxstaff.freeze")) {
+                    return;
+                }
+                Player target = targetName != null ? Bukkit.getPlayerExact(targetName) : null;
+                if (target == null || !target.isOnline()) {
+                    clickSound(player, Sound.ENTITY_VILLAGER_NO);
+                    player.sendMessage(MessageUtils.getColoredMessage(config.getPrefix() + config.getGuiPlayerOffline()));
+                    return;
+                }
+                if (target.hasPermission("maxstaff.admin") || target.hasPermission("maxstaff.freeze")) {
+                    clickSound(player, Sound.ENTITY_VILLAGER_NO);
+                    player.sendMessage(MessageUtils.getColoredMessage(config.getPrefix()
+                            + config.getReportsFreezeProtected().replace("{target}", target.getName())));
+                    return;
+                }
+                plugin.getFreezeManager().toggleFreeze(player, target);
+                plugin.getGuiManager().openReportDetailMenu(player, reportId, returnFilter, returnPage,
+                        returnTargetFilter);
+            }
+            case "report_sanction" -> {
+                if (!plugin.isModuleEnabled("sanctions-gui") || !plugin.isModuleEnabled("punishments")) {
+                    clickSound(player, Sound.ENTITY_VILLAGER_NO);
+                    player.sendMessage(MessageUtils.getColoredMessage(config.getPrefix()
+                            + config.getReportsModuleUnavailable().replace("{module}", "sanctions")));
+                    return;
+                }
+                if (!checkPerm(player, "maxstaff.punish")) {
+                    return;
+                }
+                if (targetName == null || targetName.isBlank()) {
+                    return;
+                }
+                if (targetName.equalsIgnoreCase(player.getName())) {
+                    clickSound(player, Sound.ENTITY_VILLAGER_NO);
+                    player.sendMessage(MessageUtils.getColoredMessage(config.getPrefix()
+                            + config.getCommandSanctionSelf()));
+                    return;
+                }
+                clickSound(player, Sound.UI_BUTTON_CLICK);
+                plugin.getGuiManager().openSanctionMenu(player, targetName, reportId, returnFilter, returnPage,
+                        returnTargetFilter);
+            }
+            case "report_delete_prompt" -> {
+                if (!checkPerm(player, "maxstaff.reports.delete")) {
+                    return;
+                }
+                clickSound(player, Sound.UI_BUTTON_CLICK);
+                plugin.getGuiManager().openReportDeleteConfirmMenu(player, reportId, sequence, returnFilter,
+                        returnPage, returnTargetFilter);
+            }
+            default -> {
+            }
+        }
+    }
+
+    private void handleReportsConfirmMenu(Player player, ItemStack item, MaxStaffHolder holder,
+            MainConfigManager config) {
+        if (!item.hasItemMeta()) {
+            return;
+        }
+        ItemMeta meta = item.getItemMeta();
+        String action = meta.getPersistentDataContainer().get(Objects.requireNonNull(actionKey),
+                Objects.requireNonNull(PersistentDataType.STRING));
+        if (action == null) {
+            return;
+        }
+
+        String confirmType = holder.getData("confirmType") instanceof String t ? t : "";
+        String reportId = holder.getData("reportId") instanceof String id ? id : null;
+        long sequence = holder.getData("sequence") instanceof Long s ? s : 0L;
+        org.zkaleejoo.managers.ReportFilter returnFilter = org.zkaleejoo.managers.ReportFilter
+                .fromString(holder.getData("filter") instanceof String raw ? raw : null);
+        int returnPage = holder.getData("page") instanceof Integer p ? p : 0;
+        String returnTargetFilter = holder.getData("targetFilter") instanceof String tf ? tf : null;
+
+        if ("report_confirm_no".equals(action)) {
+            clickSound(player, Sound.ENTITY_VILLAGER_NO);
+            if ("delete_report".equals(confirmType) && reportId != null) {
+                plugin.getGuiManager().openReportDetailMenu(player, reportId, returnFilter, returnPage,
+                        returnTargetFilter);
+            } else {
+                plugin.getGuiManager().openReportsMenu(player, returnFilter, returnPage, returnTargetFilter);
+            }
+            return;
+        }
+
+        if (!"report_confirm_yes".equals(action)) {
+            return;
+        }
+
+        if (!checkPerm(player, "maxstaff.reports.delete")) {
+            player.closeInventory();
+            return;
+        }
+
+        if ("delete_report".equals(confirmType) && reportId != null) {
+            plugin.getReportManager().deleteReportAsync(reportId).whenComplete((deleted, err) ->
+                    FoliaCompat.runForEntity(plugin, player, () -> {
+                        if (!player.isOnline()) {
+                            return;
+                        }
+                        if (Boolean.TRUE.equals(deleted)) {
+                            clickSound(player, Sound.ENTITY_EXPERIENCE_ORB_PICKUP);
+                            player.sendMessage(MessageUtils.getColoredMessage(config.getPrefix()
+                                    + config.getReportsDeleteSuccess().replace("{sequence}", String.valueOf(sequence))));
+                        } else {
+                            clickSound(player, Sound.ENTITY_VILLAGER_NO);
+                            player.sendMessage(MessageUtils.getColoredMessage(config.getPrefix()
+                                    + config.getReportsNotFound()));
+                        }
+                        plugin.getGuiManager().openReportsMenu(player, returnFilter, returnPage, returnTargetFilter);
+                    }));
+        } else if ("purge_closed".equals(confirmType)) {
+            plugin.getReportManager().purgeClosedReportsAsync().whenComplete((removed, err) ->
+                    FoliaCompat.runForEntity(plugin, player, () -> {
+                        if (!player.isOnline()) {
+                            return;
+                        }
+                        int count = removed != null ? removed : 0;
+                        if (count > 0) {
+                            clickSound(player, Sound.ENTITY_EXPERIENCE_ORB_PICKUP);
+                            player.sendMessage(MessageUtils.getColoredMessage(config.getPrefix()
+                                    + config.getReportsPurgeSuccess().replace("{amount}", String.valueOf(count))));
+                        } else {
+                            clickSound(player, Sound.ENTITY_VILLAGER_NO);
+                            player.sendMessage(MessageUtils.getColoredMessage(config.getPrefix()
+                                    + config.getReportsPurgeEmpty()));
+                        }
+                        plugin.getGuiManager().openReportsMenu(player, returnFilter, 0, returnTargetFilter);
+                    }));
+        }
+    }
+
+    private void teleportStaffToReportTarget(Player staff, String reportId, MainConfigManager config) {
+        plugin.getReportManager().findByIdAsync(reportId).whenComplete((found, err) ->
+                FoliaCompat.runForEntity(plugin, staff, () -> {
+                    if (!staff.isOnline()) {
+                        return;
+                    }
+                    if (found == null || found.isEmpty()) {
+                        clickSound(staff, Sound.ENTITY_VILLAGER_NO);
+                        staff.sendMessage(MessageUtils.getColoredMessage(config.getPrefix() + config.getReportsNotFound()));
+                        return;
+                    }
+                    org.zkaleejoo.managers.ReportRecord record = found.get();
+                    Player target = record.targetUuid() != null ? Bukkit.getPlayer(record.targetUuid()) : null;
+                    if (target == null && record.targetName() != null) {
+                        target = Bukkit.getPlayerExact(record.targetName());
+                    }
+                    if (target == null || !target.isOnline()) {
+                        clickSound(staff, Sound.ENTITY_VILLAGER_NO);
+                        staff.sendMessage(MessageUtils.getColoredMessage(config.getPrefix() + config.getGuiPlayerOffline()));
+                        return;
+                    }
+                    FoliaCompat.teleport(staff, target.getLocation());
+                    clickSound(staff, Sound.ENTITY_ENDERMAN_TELEPORT);
+                    staff.sendMessage(MessageUtils.getColoredMessage(config.getPrefix()
+                            + config.getReportsTpTargetSuccess().replace("{target}", target.getName())));
+                    staff.closeInventory();
+                }));
+    }
+
+    private void teleportStaffToReportLocation(Player staff, String reportId, MainConfigManager config) {
+        plugin.getReportManager().findByIdAsync(reportId).whenComplete((found, err) ->
+                FoliaCompat.runForEntity(plugin, staff, () -> {
+                    if (!staff.isOnline()) {
+                        return;
+                    }
+                    if (found == null || found.isEmpty()) {
+                        clickSound(staff, Sound.ENTITY_VILLAGER_NO);
+                        staff.sendMessage(MessageUtils.getColoredMessage(config.getPrefix() + config.getReportsNotFound()));
+                        return;
+                    }
+                    org.zkaleejoo.managers.ReportRecord record = found.get();
+                    org.bukkit.World world = record.world() != null ? Bukkit.getWorld(record.world()) : null;
+                    if (world == null) {
+                        clickSound(staff, Sound.ENTITY_VILLAGER_NO);
+                        String serverLabel = record.serverId() == null || record.serverId().isBlank()
+                                ? "Unknown"
+                                : record.serverId();
+                        staff.sendMessage(MessageUtils.getColoredMessage(config.getPrefix()
+                                + config.getReportsTpWorldMissing()
+                                        .replace("{world}", String.valueOf(record.world()))
+                                        .replace("{server}", serverLabel)));
+                        return;
+                    }
+                    org.bukkit.Location dest = new org.bukkit.Location(world,
+                            record.x() + 0.5, record.y(), record.z() + 0.5,
+                            staff.getLocation().getYaw(), staff.getLocation().getPitch());
+                    FoliaCompat.teleport(staff, dest);
+                    clickSound(staff, Sound.ENTITY_ENDERMAN_TELEPORT);
+                    staff.sendMessage(MessageUtils.getColoredMessage(config.getPrefix()
+                            + config.getReportsTpLocationSuccess()
+                                    .replace("{sequence}", String.valueOf(record.sequentialIndex()))
+                                    .replace("{world}", world.getName())
+                                    .replace("{x}", String.valueOf(record.x()))
+                                    .replace("{y}", String.valueOf(record.y()))
+                                    .replace("{z}", String.valueOf(record.z()))));
+                    staff.closeInventory();
+                }));
+    }
+
+    private void sendReportActionFeedback(Player staff, org.zkaleejoo.managers.ReportStorage.ActionResult result,
+            String successTemplate, Sound successSound, MainConfigManager config) {
+        if (result == null) {
+            clickSound(staff, Sound.ENTITY_VILLAGER_NO);
+            return;
+        }
+        if (result.isSuccess() && result.report() != null) {
+            clickSound(staff, successSound);
+            String msg = successTemplate
+                    .replace("{sequence}", String.valueOf(result.report().sequentialIndex()))
+                    .replace("{target}", result.report().targetName())
+                    .replace("{reporter}", result.report().reporterName());
+            staff.sendMessage(MessageUtils.getColoredMessage(config.getPrefix() + msg));
+            return;
+        }
+
+        clickSound(staff, Sound.ENTITY_VILLAGER_NO);
+        String conflictStaff = result.conflictStaffName() != null ? result.conflictStaffName() : "Staff";
+        String errorMessage = switch (result.status()) {
+            case NOT_FOUND -> config.getReportsNotFound();
+            case ALREADY_CLAIMED -> config.getReportsAlreadyClaimed().replace("{staff}", conflictStaff);
+            case ALREADY_CLOSED -> config.getReportsAlreadyClosed();
+            case NOT_CLAIMED -> config.getReportsNotClaimed();
+            case CLAIMED_BY_OTHER -> config.getReportsClaimedByOther().replace("{staff}", conflictStaff);
+            case SELF_REPORT_RESTRICTED -> config.getReportsSelfRestricted();
+            default -> config.getReportsNotFound();
+        };
+        staff.sendMessage(MessageUtils.getColoredMessage(config.getPrefix() + errorMessage));
     }
 
     private void executePunishment(Player staff, String target, String type, String reason, String duration) {

@@ -382,3 +382,93 @@ reports:
         value: "`{world}` {x} {y} {z}"
         inline: false
 
+  claimed:
+    enabled: true
+    webhook-url: ""
+    author: "Report Claimed"
+    author-icon: "{face}"
+    author-url: ""
+    title: "🔎 Report #{sequence} claimed by {staff}"
+    description: "A staff member is now reviewing this report."
+    url: ""
+    color: "#00b7ff"
+    thumbnail: "{face}"
+    image: ""
+    footer: "{server} • {timestamp}"
+    footer-icon: ""
+    timestamp: false
+    fields:
+      - name: "🛡️ Staff"
+        value: "`{staff}`"
+        inline: true
+      - name: "🎯 Reported"
+        value: "`{target}`"
+        inline: true
+      - name: "🚩 Reporter"
+        value: "`{reporter}`"
+        inline: true
+      - name: "📝 Reason"
+        value: "{reason}"
+        inline: false
+
+  resolved:
+    enabled: true
+    webhook-url: ""
+    author: "Report Resolved"
+    author-icon: "{face}"
+    author-url: ""
+    title: "✅ Report #{sequence} resolved"
+    description: "The report against {target} has been resolved."
+    url: ""
+    color: "#00e676"
+    thumbnail: "{face}"
+    image: ""
+    footer: "{server} • {timestamp}"
+    footer-icon: ""
+    timestamp: false
+    fields:
+      - name: "🛡️ Staff"
+        value: "`{staff}`"
+        inline: true
+      - name: "🎯 Reported"
+        value: "`{target}`"
+        inline: true
+      - name: "📌 Outcome"
+        value: "`{resolution}`"
+        inline: true
+      - name: "🚩 Reporter"
+        value: "`{reporter}`"
+        inline: true
+      - name: "📝 Reason"
+        value: "{reason}"
+        inline: false
+
+  rejected:
+    enabled: true
+    webhook-url: ""
+    author: "Report Rejected"
+    author-icon: "{face}"
+    author-url: ""
+    title: "❌ Report #{sequence} rejected"
+    description: "The report against {target} was closed as rejected."
+    url: ""
+    color: "#ff8800"
+    thumbnail: "{face}"
+    image: ""
+    footer: "{server} • {timestamp}"
+    footer-icon: ""
+    timestamp: false
+    fields:
+      - name: "🛡️ Staff"
+        value: "`{staff}`"
+        inline: true
+      - name: "🎯 Reported"
+        value: "`{target}`"
+        inline: true
+      - name: "🚩 Reporter"
+        value: "`{reporter}`"
+        inline: true
+      - name: "📝 Reason"
+        value: "{reason}"
+        inline: false
+

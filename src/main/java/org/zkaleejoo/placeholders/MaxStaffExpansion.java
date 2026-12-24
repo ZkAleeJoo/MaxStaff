@@ -38,6 +38,28 @@ public class MaxStaffExpansion extends PlaceholderExpansion {
 
     @Override
     public String onRequest(OfflinePlayer player, @NotNull String params) {
+        String key = params.toLowerCase();
+        switch (key) {
+            case "reports_open":
+                return String.valueOf(plugin.getReportManager() != null
+                        ? plugin.getReportManager().getCachedCounts().open()
+                        : 0);
+            case "reports_claimed":
+                return String.valueOf(plugin.getReportManager() != null
+                        ? plugin.getReportManager().getCachedCounts().claimed()
+                        : 0);
+            case "reports_closed":
+                return String.valueOf(plugin.getReportManager() != null
+                        ? plugin.getReportManager().getCachedCounts().closed()
+                        : 0);
+            case "reports_total":
+                return String.valueOf(plugin.getReportManager() != null
+                        ? plugin.getReportManager().getCachedCounts().total()
+                        : 0);
+            default:
+                break;
+        }
+
         if (player == null)
             return "";
 
@@ -46,7 +68,7 @@ public class MaxStaffExpansion extends PlaceholderExpansion {
 
         Player online = player.isOnline() ? player.getPlayer() : null;
 
-        switch (params.toLowerCase()) {
+        switch (key) {
 
             // %maxstaff_in_staff_mode%
             case "in_staff_mode":

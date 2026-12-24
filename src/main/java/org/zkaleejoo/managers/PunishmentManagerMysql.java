@@ -1125,6 +1125,9 @@ public class PunishmentManagerMysql extends AbstractPunishmentManager {
         }
 
         logStaffPunishment("BAN_IP", actor, ip);
+        if (!literalIp && plugin.getReportManager() != null) {
+            plugin.getReportManager().handleStaffPunishmentApplied(actor, target, "BAN-IP");
+        }
         plugin.getDiscordManager().sendWebhook("ban", target + " (IP)", actor, reason, timeDisplay, null);
     }
 

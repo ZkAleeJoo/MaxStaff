@@ -13,6 +13,7 @@ import org.zkaleejoo.commands.InvSeeCommand;
 import org.zkaleejoo.commands.MainCommand;
 import org.zkaleejoo.commands.PunishmentCommand;
 import org.zkaleejoo.commands.ReportCommand;
+import org.zkaleejoo.commands.ReportsCommand;
 import org.zkaleejoo.commands.ReviveCommand;
 import org.zkaleejoo.commands.SanctionCommand;
 import org.zkaleejoo.commands.SilentPunishmentCommand;
@@ -106,9 +107,11 @@ public final class MaxStaffCommandRegistrar {
 
         if (plugin.isModuleEnabled("reports")) {
             ReportCommand reportCommand = new ReportCommand(plugin);
+            ReportsCommand reportsCommand = new ReportsCommand(plugin);
             enableCommand("report", reportCommand, reportCommand);
+            enableCommand("reports", reportsCommand, reportsCommand);
         } else {
-            disableCommands("report");
+            disableCommands("report", "reports");
         }
 
         if (plugin.isModuleEnabled("invsee")) {

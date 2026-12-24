@@ -58,6 +58,19 @@ public abstract class AbstractPunishmentManager implements IPunishmentManager {
         if (plugin.getAntiXrayListener() != null) {
             plugin.getAntiXrayListener().removeSuspectByName(target);
         }
+        if (isAutoResolvePunishmentAction(action) && plugin.getReportManager() != null) {
+            plugin.getReportManager().handleStaffPunishmentApplied(actor, target, action);
+        }
+    }
+
+    private boolean isAutoResolvePunishmentAction(String action) {
+        if (action == null) {
+            return false;
+        }
+        return switch (action.toUpperCase()) {
+            case "BAN", "MUTE", "KICK", "KICK_GLOBAL", "WARN" -> true;
+            default -> false;
+        };
     }
 
     protected Map<UUID, Long> muteCache() {
@@ -508,6 +521,10 @@ public abstract class AbstractPunishmentManager implements IPunishmentManager {
                     .replace("{staff}", getActorName(staff))
                     .replace("{duration}", timeDisplay);
             broadcast(bcMsg);
+        }
+
+        if (!literalIp && plugin.getReportManager() != null) {
+            plugin.getReportManager().handleStaffPunishmentApplied(getActorName(staff), target, "BAN-IP");
         }
 
         plugin.getDiscordManager().sendWebhook("ban", target + " (IP)", getActorName(staff), reason, timeDisplay, null);

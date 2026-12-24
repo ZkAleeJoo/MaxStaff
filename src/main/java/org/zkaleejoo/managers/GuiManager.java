@@ -44,6 +44,7 @@ public class GuiManager {
     private final NamespacedKey durationKey;
     private final NamespacedKey targetPlayerKey;
     private final Map<UUID, FoliaCompat.WrappedTask> activePunishmentRefreshTasks = new HashMap<>();
+    private final ReportGuiRenderer reportGuiRenderer;
     private ItemStack cachedBorderItem;
 
     public GuiManager(MaxStaff plugin) {
@@ -53,7 +54,27 @@ public class GuiManager {
         this.durationKey = new NamespacedKey(plugin, "duration");
         this.reviveTargetKey = new NamespacedKey(plugin, "revive_target");
         this.targetPlayerKey = new NamespacedKey(plugin, "target_player");
+        this.reportGuiRenderer = new ReportGuiRenderer(plugin);
         updateCachedItems();
+    }
+
+    public void openReportsMenu(Player staff, ReportFilter filter, int page, String targetFilter) {
+        reportGuiRenderer.openReportsList(staff, filter, page, targetFilter);
+    }
+
+    public void openReportDetailMenu(Player staff, String reportId, ReportFilter returnFilter, int returnPage,
+            String returnTargetFilter) {
+        reportGuiRenderer.openReportDetail(staff, reportId, returnFilter, returnPage, returnTargetFilter);
+    }
+
+    public void openReportDeleteConfirmMenu(Player staff, String reportId, long sequence, ReportFilter returnFilter,
+            int returnPage, String returnTargetFilter) {
+        reportGuiRenderer.openDeleteConfirmMenu(staff, reportId, sequence, returnFilter, returnPage, returnTargetFilter);
+    }
+
+    public void openReportPurgeConfirmMenu(Player staff, int closedCount, ReportFilter returnFilter,
+            int returnPage, String returnTargetFilter) {
+        reportGuiRenderer.openPurgeConfirmMenu(staff, closedCount, returnFilter, returnPage, returnTargetFilter);
     }
 
     public void updateCachedItems() {
@@ -522,11 +543,22 @@ public class GuiManager {
     }
 
     public void openSanctionMenu(Player player, String targetName) {
+        openSanctionMenu(player, targetName, null, null, 0, null);
+    }
+
+    public void openSanctionMenu(Player player, String targetName, String returnReportId, ReportFilter returnFilter,
+            int returnPage, String returnTargetFilter) {
         MainConfigManager config = plugin.getMainConfigManager();
         String titleTemplate = config.getGuiSanctionsTitle();
         String title = MessageUtils.getColoredMessage(titleTemplate.replace("{target}", targetName));
 
         MaxStaffHolder holder = new MaxStaffHolder("SANCTIONS", targetName);
+        if (returnReportId != null) {
+            holder.setData("returnReportId", returnReportId);
+            holder.setData("returnFilter", returnFilter != null ? returnFilter.name() : ReportFilter.OPEN.name());
+            holder.setData("returnPage", returnPage);
+            holder.setData("returnTargetFilter", returnTargetFilter);
+        }
         Inventory gui = Bukkit.createInventory(holder, 27, MessageUtils.createMenuTitle(title));
         holder.setInventory(gui);
 

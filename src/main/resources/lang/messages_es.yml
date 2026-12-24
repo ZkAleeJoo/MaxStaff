@@ -70,8 +70,39 @@ messages:
     - "&#AAAAAAUbicación:"
     - "&#E0E0E0{world} &#555555(&#AAAAAA{x}&#555555, &#AAAAAA{y}&#555555, &#AAAAAA{z}&#555555)"
     - ""
-    - "&#00E676&l» &#00E676Click para preparar el comando de atención"
+    - "&#00E676&l» &#00E676Click para abrir este reporte"
     - "&#555555&m----------------------------------------"
+  reports-usage: "&cUso: &#FFD700/reports [open|claimed|mine|closed|all|view <#id>|<jugador>]"
+  reports-storage-disabled: "&c&l✖ &cEl almacenamiento de reportes está desactivado en config.yml."
+  reports-not-found: "&c&l✖ &cNo se encontró ningún reporte con ese ID."
+  reports-invalid-id: "&c&l✖ &cID de reporte inválido. Usa un número como &#FFD700#12&c."
+  reports-self-restricted: "&c&l✖ &cNo puedes gestionar un reporte hecho contra ti mismo."
+  reports-already-claimed: "&c&l✖ &cEste reporte ya está reclamado por &#FFD700{staff}&c."
+  reports-already-closed: "&c&l✖ &cEste reporte ya está cerrado."
+  reports-not-claimed: "&c&l✖ &cEste reporte no está reclamado actualmente."
+  reports-claimed-by-other: "&c&l✖ &cEste reporte está reclamado por &#FFD700{staff}&c. Solo él o un admin puede modificarlo."
+  reports-claim-success: "&#00E676&l✔ &#E0E0E0Reclamaste el reporte &#FFD700#{sequence} &#E0E0E0contra &c{target}&#E0E0E0."
+  reports-claim-broadcast: "&#555555[&#00B7FF&lREPORTES&#555555] &#FFD700{staff} &#E0E0E0reclamó el reporte &#FFFFFF#{sequence} &#E0E0E0contra &c{target}&#E0E0E0."
+  reports-unclaim-success: "&#FFD700&l! &#E0E0E0Soltaste el reporte &#FFD700#{sequence} &#E0E0E0y volvió a pendientes."
+  reports-unclaim-broadcast: "&#555555[&#FFD700&lREPORTES&#555555] &#FFD700{staff} &#E0E0E0soltó el reporte &#FFFFFF#{sequence} &#E0E0E0de vuelta a pendientes."
+  reports-resolve-success: "&#00E676&l✔ &#E0E0E0El reporte &#FFD700#{sequence} &#E0E0E0contra &c{target} &#E0E0E0fue marcado como &#00E676&lRESUELTO&#E0E0E0."
+  reports-resolve-broadcast: "&#555555[&#00E676&lREPORTES&#555555] &#FFD700{staff} &#E0E0E0resolvió el reporte &#FFFFFF#{sequence} &#E0E0E0contra &c{target}&#E0E0E0."
+  reports-auto-resolve-staff: "&#00E676&l✔ &#E0E0E0Tu reporte reclamado &#FFD700#{sequence} &#E0E0E0contra &c{target} &#E0E0E0se marcó automáticamente como &#00E676&lRESUELTO &#555555(&#FFD700{action}&#555555)&#E0E0E0."
+  reports-auto-resolve-broadcast: "&#555555[&#00E676&lREPORTES&#555555] &#FFD700{staff} &#E0E0E0resolvió automáticamente el reporte &#FFFFFF#{sequence} &#E0E0E0contra &c{target} &#555555(&#FFD700{action}&#555555)&#E0E0E0."
+  reports-reject-success: "&c&l✖ &#E0E0E0El reporte &#FFD700#{sequence} &#E0E0E0contra &c{target} &#E0E0E0fue marcado como &c&lRECHAZADO&#E0E0E0."
+  reports-reject-broadcast: "&#555555[&c&lREPORTES&#555555] &#FFD700{staff} &#E0E0E0rechazó el reporte &#FFFFFF#{sequence} &#E0E0E0contra &c{target}&#E0E0E0."
+  reports-delete-success: "&#00E676&l✔ &#E0E0E0El reporte &#FFD700#{sequence} &#E0E0E0ha sido eliminado permanentemente."
+  reports-purge-success: "&#00E676&l✔ &#E0E0E0Se eliminaron &#FFFFFF{amount} &#E0E0E0reporte(s) cerrados."
+  reports-purge-empty: "&c&l✖ &cNo hay reportes cerrados para limpiar."
+  reports-tp-target-success: "&#00E676&l✔ &#E0E0E0Teletransportado al jugador reportado &#FFD700{target}&#E0E0E0."
+  reports-tp-location-success: "&#00E676&l✔ &#E0E0E0Teletransportado a la ubicación del reporte &#FFD700#{sequence} &#555555(&#E0E0E0{world}: {x}, {y}, {z}&#555555)&#E0E0E0."
+  reports-tp-world-missing: "&c&l✖ &cEl mundo &#FFD700{world} &cno está cargado en este servidor &#555555(&#AAAAAAOrigen: {server}&#555555)&c."
+  reports-reporter-resolved: "&#00E676&l✔ &#E0E0E0Tu reporte &#FFD700#{sequence} &#E0E0E0contra &c{target} &#E0E0E0fue revisado y &#00E676resuelto &#E0E0E0por &#FFD700{staff}&#E0E0E0. ¡Gracias por ayudar!"
+  reports-reporter-resolved-anonymous: "&#00E676&l✔ &#E0E0E0Tu reporte &#FFD700#{sequence} &#E0E0E0contra &c{target} &#E0E0E0fue revisado y &#00E676resuelto &#E0E0E0por el staff. ¡Gracias por ayudar!"
+  reports-reporter-rejected: "&#FFD700&l! &#E0E0E0Tu reporte &#FFD700#{sequence} &#E0E0E0contra &c{target} &#E0E0E0fue revisado y cerrado como &crechazado &#E0E0E0por &#FFD700{staff}&#E0E0E0."
+  reports-reporter-rejected-anonymous: "&#FFD700&l! &#E0E0E0Tu reporte &#FFD700#{sequence} &#E0E0E0contra &c{target} &#E0E0E0fue revisado y cerrado como &crechazado &#E0E0E0por el staff."
+  reports-module-unavailable: "&c&l✖ &cEl módulo &#FFD700{module} &cestá desactivado actualmente."
+  reports-freeze-protected: "&c&l✖ &cNo puedes congelar a &#FFD700{target}&c."
   invsee-use: "&cUso: &#FFD700/invsee <jugador>"
   invsee-self: "&c&l✖ &cNo puedes ver tu propio inventario."
   invsee-check: "&#FFD700Abriendo el inventario del jugador..."
@@ -398,6 +429,219 @@ gui:
     page-info-name: "&#FFD700Página &#E0E0E0{page}&#AAAAAA/&#E0E0E0{total}"
     page-info-lore:
       - "&#AAAAAASnapshots en esta página: &#E0E0E0{snapshots-on-page}"
+  reports:
+    title: "&#222222ʀᴇᴘᴏʀᴛᴇꜱ &#555555- &#FFD700{filter} &#555555({page}/{total})"
+    title-player: "&#222222ʀᴇᴘᴏʀᴛᴇꜱ: &#FFD700{target} &#555555({page}/{total})"
+    detail-title: "&#222222ʀᴇᴘᴏʀᴛᴇ &#FFD700#{sequence} &#555555- &c{target}"
+    confirm-delete-title: "&#222222ᴇʟɪᴍɪɴᴀʀ ʀᴇᴘᴏʀᴛᴇ &#FFD700#{sequence}"
+    confirm-purge-title: "&#222222ʟɪᴍᴘɪᴀʀ ʀᴇᴘᴏʀᴛᴇꜱ ᴄᴇʀʀᴀᴅᴏꜱ"
+    unassigned: "&#555555Sin asignar"
+    server-line: "&#AAAAAAServidor: &#FFFFFF{server}"
+    clear-filter-hint: "&#FFD700Click para quitar el filtro de jugador"
+    status:
+      open: "&#FFD700● Pendiente"
+      claimed: "&#00B7FF● En revisión"
+      resolved: "&#00E676✔ Resuelto"
+      rejected: "&c✖ Rechazado"
+    filters:
+      open:
+        name: "&#FFD700&lPendientes &#555555(&#FFFFFF{count}&#555555)"
+        label: "Pendientes"
+      claimed:
+        name: "&#00B7FF&lEn revisión &#555555(&#FFFFFF{count}&#555555)"
+        label: "En revisión"
+      mine:
+        name: "&#FFD700&lMis reclamos &#555555(&#FFFFFF{count}&#555555)"
+        label: "Mis reclamos"
+      closed:
+        name: "&#00E676&lCerrados &#555555(&#FFFFFF{count}&#555555)"
+        label: "Cerrados"
+      all:
+        name: "&#FFFFFF&lTodos los reportes &#555555(&#FFFFFF{count}&#555555)"
+        label: "Todos"
+      lore:
+        - "&#AAAAAAReportes en esta pestaña: &#FFFFFF{count}"
+        - ""
+        - "&#FFD700Click para filtrar"
+    list:
+      item-name: "&#FFD700#{sequence} &#555555- &c&l{target}"
+      item-lore:
+        - "&#AAAAAAEstado: {status}"
+        - "&#AAAAAAJugador: {target_status}"
+        - "&#AAAAAAReportado por: &#FFD700{reporter}"
+        - "&#AAAAAAMotivo: &#E0E0E0{reason}"
+        - "&#AAAAAAFecha: &#E0E0E0{date} &#555555(&#AAAAAA{age}&#555555)"
+        - "&#AAAAAAUbicación: &#E0E0E0{world} &#555555(&#AAAAAA{x}, {y}, {z}&#555555)"
+        - "{server_line}"
+        - "&#AAAAAAAtendido por: &#FFFFFF{staff}"
+        - ""
+        - "{hint_detail}"
+        - "{hint_tp}"
+        - "{hint_claim}"
+      hint-detail: "&#00E676▸ Click Izquierdo: &#E0E0E0Abrir detalle"
+      hint-tp: "&#00B7FF▸ Click Derecho: &#E0E0E0Ir al jugador"
+      hint-quick-claim: "&#FFD700▸ Shift + Click Izq.: &#E0E0E0Reclamar rápido"
+    empty:
+      name: "&#00E676&lNo hay reportes aquí"
+      lore:
+        - "&#AAAAAANo hay reportes que coincidan"
+        - "&#AAAAAAcon este filtro ahora mismo."
+    refresh:
+      name: "&#FFFFFF&lActualizar"
+      lore:
+        - "&#AAAAAAClick para recargar los reportes"
+    purge:
+      name: "&c&lLimpiar Cerrados"
+      lore:
+        - "&#AAAAAAReportes cerrados: &#FFFFFF{closed}"
+        - ""
+        - "&cClick para borrar permanentemente"
+    page-info:
+      name: "&#FFD700Página &#FFFFFF{page}&#555555/&#FFFFFF{total}"
+      lore:
+        - "&#AAAAAAFiltro: &#FFD700{filter}"
+        - "&#AAAAAAMostrando: &#FFFFFF{count} &#555555/ &#AAAAAA{total-records}"
+        - ""
+        - "&#FFFFFFClick para ver todos los reportes"
+    detail:
+      target-head:
+        name: "&c&lReportado: &#FFFFFF{target}"
+        lore:
+          - "&#AAAAAAEstado: {target_status}"
+          - "&#AAAAAAReportes abiertos: &#FFD700{open_reports}"
+          - ""
+          - "&#AAAAAAHistorial:"
+          - "&#555555▸ &#AAAAAABans: &c{bans} &#555555| &#AAAAAAMutes: &#FFD700{mutes}"
+          - "&#555555▸ &#AAAAAAWarns: &#FFD700{warns} &#555555| &#AAAAAAKicks: &#FFFFFF{kicks}"
+      info:
+        name: "&#FFD700&lDetalle del Reporte &#555555(#{sequence})"
+        lore:
+          - "&#AAAAAAMotivo: &#E0E0E0{reason}"
+          - ""
+          - "&#AAAAAAFecha: &#E0E0E0{date} &#555555(&#AAAAAA{age}&#555555)"
+          - "&#AAAAAAUbicación: &#E0E0E0{world} &#555555(&#AAAAAA{x}, {y}, {z}&#555555)"
+          - "{server_line}"
+          - "&#AAAAAAReclamado por: &#00B7FF{claimer}"
+          - "&#AAAAAACerrado por: &#00E676{handler}"
+      status-card:
+        name: "&#FFFFFF&lEstado: {status}"
+        lore:
+          - "&#AAAAAAEstado actual del reporte &#FFD700#{sequence}"
+          - ""
+          - "&#AAAAAAReclamado por: &#FFFFFF{claimer}"
+          - "&#AAAAAACerrado por: &#FFFFFF{handler}"
+      reporter-head:
+        name: "&#FFD700&lReportante: &#FFFFFF{reporter}"
+        lore:
+          - "&#AAAAAAEstado: {reporter_status}"
+          - "&#AAAAAAUbicación del reporte:"
+          - "&#E0E0E0{world} &#555555(&#AAAAAA{x}, {y}, {z}&#555555)"
+          - ""
+          - "&#AAAAAANotificación: {notified_status}"
+      notified-yes: "&#00E676Entregada"
+      notified-pending: "&#FFD700Pendiente al reconectar"
+      not-closed: "&#555555Pendiente de cierre"
+      freeze-status-frozen: "&#00D5FF&lCONGELADO"
+      freeze-status-normal: "&#AAAAAALibre"
+      sanction-auto-resolve-line: "&#00E676✦ Resuelve automáticamente este reporte al sancionar"
+      back-lore: "&#AAAAAAVolver a la lista de reportes"
+      actions:
+        claim:
+          name: "&#00E676&lReclamar Reporte"
+          lore:
+            - "&#AAAAAAToma este caso en revisión"
+            - "&#AAAAAAy avisa al resto del staff."
+            - ""
+            - "&#00E676Click para reclamar"
+        unclaim:
+          name: "&#FFD700&lSoltar Reclamo"
+          lore:
+            - "&#AAAAAADevuelve este reporte a"
+            - "&#AAAAAApendientes para otro staff."
+            - ""
+            - "&#FFD700Click para soltar"
+        takeover:
+          name: "&#FFD700&lTomar Control"
+          lore:
+            - "&#AAAAAAReclamado por &#FFFFFF{claimer}&#AAAAAA."
+            - "&#AAAAAAToma el caso con permiso override."
+            - ""
+            - "&#FFD700Click para tomar control"
+        locked:
+          name: "&#AAAAAA&lReclamado por {claimer}"
+          lore:
+            - "&#AAAAAAEste reporte está siendo atendido"
+            - "&#AAAAAApor otro miembro del staff."
+        closed:
+          name: "&#AAAAAA&lReporte Cerrado"
+          lore:
+            - "&#AAAAAAEstado: {status}"
+            - "&#AAAAAACerrado por: &#FFFFFF{handler}"
+        teleport:
+          name: "&#00B7FF&lTeletransportarse"
+          lore:
+            - "&#AAAAAAJugador: {target_status}"
+            - "&#AAAAAAUbicación: &#E0E0E0{world} &#555555(&#AAAAAA{x}, {y}, {z}&#555555)"
+            - ""
+            - "&#00E676▸ Click Izquierdo: &#E0E0E0Ir al jugador reportado"
+            - "&#FFD700▸ Click Derecho: &#E0E0E0Ir al lugar del reporte"
+        inspect:
+          name: "&#FFFFFF&lInspeccionar Jugador"
+          lore:
+            - "&#AAAAAAAbre el perfil completo (InvSee,"
+            - "&#AAAAAAAlts, Historial) o historial offline."
+            - ""
+            - "&#FFFFFFClick para inspeccionar"
+        freeze:
+          name: "&#00D5FF&lCongelar Jugador"
+          lore:
+            - "&#AAAAAAEstado actual: {freeze_status}"
+            - "&#AAAAAACongela al sospechoso para revisión SS."
+            - ""
+            - "&#00D5FFClick para congelar/descongelar"
+        sanction:
+          name: "&c&lSancionar Jugador"
+          lore:
+            - "&#AAAAAAAbre el menú de sanciones"
+            - "&#AAAAAApara &#FFFFFF{target}&#AAAAAA."
+            - "{auto_resolve_line}"
+            - ""
+            - "&cClick para sancionar"
+        resolve:
+          name: "&#00E676&lMarcar como Resuelto"
+          lore:
+            - "&#AAAAAACierra este reporte como resuelto"
+            - "&#AAAAAAy avisa al jugador que reportó."
+            - ""
+            - "&#00E676Click para resolver"
+        reject:
+          name: "&c&lMarcar como Rechazado"
+          lore:
+            - "&#AAAAAACierra este reporte como inválido"
+            - "&#AAAAAAo sin pruebas suficientes."
+            - ""
+            - "&cClick para rechazar"
+        delete:
+          name: "&4&lEliminar Reporte"
+          lore:
+            - "&#AAAAAAElimina permanentemente el reporte &#FFD700#{sequence}"
+            - "&#AAAAAAdel almacenamiento."
+            - ""
+            - "&cClick para eliminar"
+    confirm:
+      yes-name: "&#00E676&lCONFIRMAR"
+      no-name: "&c&lCANCELAR"
+      delete-yes-lore:
+        - "&#AAAAAAEliminar permanentemente el reporte &#FFD700#{sequence}"
+        - ""
+        - "&#00E676Click para confirmar"
+      purge-yes-lore:
+        - "&#AAAAAAEliminar permanentemente los &#FFFFFF{closed}"
+        - "&#AAAAAAreportes cerrados."
+        - ""
+        - "&#00E676Click para confirmar"
+      no-lore:
+        - "&#AAAAAACancelar y volver atrás."
 
 gui-style:
   navigation:

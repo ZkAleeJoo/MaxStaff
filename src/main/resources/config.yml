@@ -67,14 +67,24 @@ reports:
   allow-self-report: false #Controls whether a player can report themselves
   min-reason-length: 5 #Minimum length of the reason for the report
   max-reason-length: 120 #Maximum motif length
-  store-reports: true #Save the reports in reports.yml or not
+  store-reports: true #Save the reports in reports.yml (or MySQL when database.enabled=true)
+  # Automatically resolve reports claimed by a staff member when they sanction the reported player
+  auto-resolve-on-sanction: true
+  # Notify the reporter when their report is resolved or rejected (queued for next join if offline)
+  notify-reporter-on-close: true
+  # Whether to include the staff member's name in the reporter closure notification
+  show-staff-name-to-reporter: false
+  cleanup:
+    enabled: true
+    # Automatically remove RESOLVED/REJECTED reports older than this many days (0 = never)
+    closed-max-age-days: 14
   notify:
     enabled: true #Activate live notification to staff when someone reports
     permission: "MaxStaff.report.notify" #Permission required to receive those report notifications
     click-action:
       enabled: true #Allow click interaction in report notifications for staff
-      type: "SUGGEST_COMMAND" #SUGGEST_COMMAND (suggest in chat) or RUN_COMMAND (execute directly on click)
-      command-template: "/tp {target}" #Supported placeholders: {staff}, {reporter}, {target}, {world}, {x}, {y}, {z}, {reason}, {id}, {sequence}
+      type: "RUN_COMMAND" #SUGGEST_COMMAND (suggest in chat) or RUN_COMMAND (execute directly on click)
+      command-template: "/reports view {sequence}" #Supported placeholders: {staff}, {reporter}, {target}, {world}, {x}, {y}, {z}, {reason}, {id}, {sequence}
 
 #==========================================
 #       Command Spy
@@ -367,6 +377,56 @@ gui:
       material: "BARRIER"
     page-info:
       material: "PAPER"
+  reports:
+    items:
+      filter-open:
+        material: "ORANGE_DYE"
+      filter-claimed:
+        material: "LIGHT_BLUE_DYE"
+      filter-mine:
+        material: "NETHER_STAR"
+      filter-closed:
+        material: "LIME_DYE"
+      filter-all:
+        material: "PAPER"
+      refresh:
+        material: "CLOCK"
+      purge:
+        material: "CAULDRON"
+      empty:
+        material: "LIME_STAINED_GLASS_PANE"
+      info:
+        material: "WRITABLE_BOOK"
+      status-open:
+        material: "YELLOW_WOOL"
+      status-claimed:
+        material: "LIGHT_BLUE_WOOL"
+      status-resolved:
+        material: "LIME_WOOL"
+      status-rejected:
+        material: "RED_WOOL"
+      claim:
+        material: "LIME_DYE"
+      unclaim:
+        material: "ORANGE_DYE"
+      takeover:
+        material: "YELLOW_DYE"
+      locked:
+        material: "GRAY_DYE"
+      teleport:
+        material: "ENDER_PEARL"
+      inspect:
+        material: "CHEST"
+      freeze:
+        material: "PACKED_ICE"
+      sanction:
+        material: "NETHERITE_SWORD"
+      resolve:
+        material: "EMERALD"
+      reject:
+        material: "REDSTONE"
+      delete:
+        material: "TNT"
 
 # --------------------------------------------------
 #  GUI Style Configuration

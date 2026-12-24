@@ -129,12 +129,63 @@ public class MainConfigManager {
     private List<DatabaseEndpoint> dbStatusEndpoints = List.of();
     private boolean reportEnabled, reportRequireOnlineTarget, reportSelfAllowed, reportStorageEnabled,
             reportNotifyEnabled, reportStaffClickEnabled;
-    private int reportCooldownSeconds, reportMinReasonLength, reportMaxReasonLength;
+    private boolean reportAutoResolveOnSanction, reportNotifyReporterOnClose, reportShowStaffNameToReporter,
+            reportCleanupEnabled;
+    private int reportCooldownSeconds, reportMinReasonLength, reportMaxReasonLength, reportCleanupClosedMaxAgeDays;
     private String reportCooldownBypassPermission, reportNotifyPermission, reportStaffClickCommandTemplate;
     private ClickActionType reportStaffClickActionType;
     private String reportUse, reportDisabled, reportSelf, reportOffline;
     private String reportReasonShort, reportReasonLong, reportCooldown, reportSent, reportStaffNotify;
     private List<String> reportStaffNotifyHover;
+    private String reportsUsage, reportsStorageDisabled, reportsNotFound, reportsInvalidId;
+    private String reportsSelfRestricted, reportsAlreadyClaimed, reportsAlreadyClosed, reportsNotClaimed,
+            reportsClaimedByOther;
+    private String reportsClaimSuccess, reportsClaimBroadcast, reportsUnclaimSuccess, reportsUnclaimBroadcast;
+    private String reportsResolveSuccess, reportsResolveBroadcast, reportsAutoResolveStaff,
+            reportsAutoResolveBroadcast;
+    private String reportsRejectSuccess, reportsRejectBroadcast, reportsDeleteSuccess, reportsPurgeSuccess,
+            reportsPurgeEmpty;
+    private String reportsTpTargetSuccess, reportsTpLocationSuccess, reportsTpWorldMissing;
+    private String reportsReporterResolved, reportsReporterResolvedAnonymous, reportsReporterRejected,
+            reportsReporterRejectedAnonymous;
+    private String reportsModuleUnavailable, reportsFreezeProtected;
+    private Material guiReportsFilterOpenMat, guiReportsFilterClaimedMat, guiReportsFilterMineMat,
+            guiReportsFilterClosedMat, guiReportsFilterAllMat;
+    private Material guiReportsRefreshMat, guiReportsPurgeMat, guiReportsEmptyMat, guiReportsInfoMat;
+    private Material guiReportsStatusOpenMat, guiReportsStatusClaimedMat, guiReportsStatusResolvedMat,
+            guiReportsStatusRejectedMat;
+    private Material guiReportsClaimMat, guiReportsUnclaimMat, guiReportsTakeoverMat, guiReportsLockedMat;
+    private Material guiReportsTpMat, guiReportsInspectMat, guiReportsFreezeMat, guiReportsSanctionMat;
+    private Material guiReportsResolveMat, guiReportsRejectMat, guiReportsDeleteMat;
+    private String guiReportsTitle, guiReportsTitlePlayer, guiReportsDetailTitle, guiReportsConfirmDeleteTitle,
+            guiReportsConfirmPurgeTitle;
+    private String guiReportsStatusOpen, guiReportsStatusClaimed, guiReportsStatusResolved, guiReportsStatusRejected;
+    private String guiReportsFilterOpenName, guiReportsFilterClaimedName, guiReportsFilterMineName,
+            guiReportsFilterClosedName, guiReportsFilterAllName;
+    private String guiReportsFilterOpenLabel, guiReportsFilterClaimedLabel, guiReportsFilterMineLabel,
+            guiReportsFilterClosedLabel, guiReportsFilterAllLabel;
+    private List<String> guiReportsFilterLore, guiReportsListItemLore, guiReportsEmptyLore, guiReportsRefreshLore,
+            guiReportsPurgeLore, guiReportsPageInfoLore;
+    private String guiReportsListItemName, guiReportsEmptyName, guiReportsRefreshName, guiReportsPurgeName,
+            guiReportsPageInfoName, guiReportsUnassignedLabel, guiReportsServerLine, guiReportsClearFilterHint;
+    private String guiReportsListHintDetail, guiReportsListHintTp, guiReportsListHintQuickClaim;
+    private String guiReportsDetailTargetHeadName, guiReportsDetailInfoName, guiReportsDetailStatusName,
+            guiReportsDetailReporterName;
+    private List<String> guiReportsDetailTargetHeadLore, guiReportsDetailInfoLore, guiReportsDetailStatusLore,
+            guiReportsDetailReporterLore;
+    private String guiReportsDetailNotifiedYes, guiReportsDetailNotifiedPending, guiReportsDetailNotClosed;
+    private String guiReportsBtnClaimName, guiReportsBtnUnclaimName, guiReportsBtnTakeoverName,
+            guiReportsBtnLockedName, guiReportsBtnClosedName;
+    private List<String> guiReportsBtnClaimLore, guiReportsBtnUnclaimLore, guiReportsBtnTakeoverLore,
+            guiReportsBtnLockedLore, guiReportsBtnClosedLore;
+    private String guiReportsBtnTpName, guiReportsBtnInspectName, guiReportsBtnFreezeName, guiReportsBtnSanctionName,
+            guiReportsBtnResolveName, guiReportsBtnRejectName, guiReportsBtnDeleteName;
+    private List<String> guiReportsBtnTpLore, guiReportsBtnInspectLore, guiReportsBtnFreezeLore,
+            guiReportsBtnSanctionLore, guiReportsBtnResolveLore, guiReportsBtnRejectLore, guiReportsBtnDeleteLore;
+    private String guiReportsBtnSanctionAutoResolveLine, guiReportsBtnFreezeStatusFrozen,
+            guiReportsBtnFreezeStatusNormal, guiReportsBackListLore;
+    private String guiReportsConfirmYesName, guiReportsConfirmNoName;
+    private List<String> guiReportsConfirmDeleteYesLore, guiReportsConfirmPurgeYesLore, guiReportsConfirmNoLore;
     private String invseeUse, invseeSelf, invseeCheck, invseeOfflineLoaded, invseeOfflineUnavailable;
     private String invseeInspectionOnlineTitle, invseeInspectionOfflineTitle, invseeLegacyMainHandNotice;
     private String inspectArmorBootsLabel, inspectArmorLeggingsLabel, inspectArmorChestplateLabel,
@@ -388,13 +439,54 @@ public class MainConfigManager {
         reportMinReasonLength = config.getInt("reports.min-reason-length", 5);
         reportMaxReasonLength = config.getInt("reports.max-reason-length", 120);
         reportStorageEnabled = config.getBoolean("reports.store-reports", true);
+        reportAutoResolveOnSanction = config.getBoolean("reports.auto-resolve-on-sanction", true);
+        reportNotifyReporterOnClose = config.getBoolean("reports.notify-reporter-on-close", true);
+        reportShowStaffNameToReporter = config.getBoolean("reports.show-staff-name-to-reporter", false);
+        reportCleanupEnabled = config.getBoolean("reports.cleanup.enabled", true);
+        reportCleanupClosedMaxAgeDays = Math.max(0, config.getInt("reports.cleanup.closed-max-age-days", 14));
         reportNotifyEnabled = config.getBoolean("reports.notify.enabled", true);
         reportNotifyPermission = config.getString("reports.notify.permission", "MaxStaff.report.notify");
         reportStaffClickEnabled = config.getBoolean("reports.notify.click-action.enabled", true);
         reportStaffClickActionType = ClickActionType.fromConfig(
-                config.getString("reports.notify.click-action.type", "SUGGEST_COMMAND"));
+                config.getString("reports.notify.click-action.type", "RUN_COMMAND"));
         reportStaffClickCommandTemplate = config.getString("reports.notify.click-action.command-template",
-                "/tp {reporter}");
+                "/reports view {sequence}");
+
+        guiReportsFilterOpenMat = loadMaterial(config.getString("gui.reports.items.filter-open.material"),
+                Material.ORANGE_DYE);
+        guiReportsFilterClaimedMat = loadMaterial(config.getString("gui.reports.items.filter-claimed.material"),
+                Material.LIGHT_BLUE_DYE);
+        guiReportsFilterMineMat = loadMaterial(config.getString("gui.reports.items.filter-mine.material"),
+                Material.NETHER_STAR);
+        guiReportsFilterClosedMat = loadMaterial(config.getString("gui.reports.items.filter-closed.material"),
+                Material.LIME_DYE);
+        guiReportsFilterAllMat = loadMaterial(config.getString("gui.reports.items.filter-all.material"),
+                Material.PAPER);
+        guiReportsRefreshMat = loadMaterial(config.getString("gui.reports.items.refresh.material"), Material.CLOCK);
+        guiReportsPurgeMat = loadMaterial(config.getString("gui.reports.items.purge.material"), Material.CAULDRON);
+        guiReportsEmptyMat = loadMaterial(config.getString("gui.reports.items.empty.material"),
+                Material.LIME_STAINED_GLASS_PANE);
+        guiReportsInfoMat = loadMaterial(config.getString("gui.reports.items.info.material"), Material.WRITABLE_BOOK);
+        guiReportsStatusOpenMat = loadMaterial(config.getString("gui.reports.items.status-open.material"),
+                Material.YELLOW_WOOL);
+        guiReportsStatusClaimedMat = loadMaterial(config.getString("gui.reports.items.status-claimed.material"),
+                Material.LIGHT_BLUE_WOOL);
+        guiReportsStatusResolvedMat = loadMaterial(config.getString("gui.reports.items.status-resolved.material"),
+                Material.LIME_WOOL);
+        guiReportsStatusRejectedMat = loadMaterial(config.getString("gui.reports.items.status-rejected.material"),
+                Material.RED_WOOL);
+        guiReportsClaimMat = loadMaterial(config.getString("gui.reports.items.claim.material"), Material.LIME_DYE);
+        guiReportsUnclaimMat = loadMaterial(config.getString("gui.reports.items.unclaim.material"), Material.ORANGE_DYE);
+        guiReportsTakeoverMat = loadMaterial(config.getString("gui.reports.items.takeover.material"), Material.YELLOW_DYE);
+        guiReportsLockedMat = loadMaterial(config.getString("gui.reports.items.locked.material"), Material.GRAY_DYE);
+        guiReportsTpMat = loadMaterial(config.getString("gui.reports.items.teleport.material"), Material.ENDER_PEARL);
+        guiReportsInspectMat = loadMaterial(config.getString("gui.reports.items.inspect.material"), Material.CHEST);
+        guiReportsFreezeMat = loadMaterial(config.getString("gui.reports.items.freeze.material"), Material.PACKED_ICE);
+        guiReportsSanctionMat = loadMaterial(config.getString("gui.reports.items.sanction.material"),
+                Material.NETHERITE_SWORD);
+        guiReportsResolveMat = loadMaterial(config.getString("gui.reports.items.resolve.material"), Material.EMERALD);
+        guiReportsRejectMat = loadMaterial(config.getString("gui.reports.items.reject.material"), Material.REDSTONE);
+        guiReportsDeleteMat = loadMaterial(config.getString("gui.reports.items.delete.material"), Material.TNT);
         clientTrackerEnabled = config.getBoolean("client-tracker.enabled", true);
         clientTrackerNotifyEnabled = config.getBoolean("client-tracker.notify-staff.enabled", true);
         clientTrackerNotifyPermission = config.getString("client-tracker.notify-staff.permission",
@@ -722,10 +814,11 @@ public class MainConfigManager {
                 "&8[&cReport&8] &f#{sequence} &7{reporter} &8» &e{target} &7| &f{reason}");
         reportStaffNotifyHover = lang.getStringList("messages.report-staff-notify-hover");
         if (reportStaffNotifyHover == null || reportStaffNotifyHover.isEmpty()) {
-            reportStaffNotifyHover = Arrays.asList("&eClick para preparar comando de atención",
-                    "&7Reporte: &f#{sequence}",
-                    "&7Reportante: &f{reporter}", "&7Reportado: &f{target}", "&7Ubicación: &f{world} ({x}, {y}, {z})");
+            reportStaffNotifyHover = Arrays.asList("&eClick to open the report menu",
+                    "&7Report: &f#{sequence}",
+                    "&7Reporter: &f{reporter}", "&7Reported: &f{target}", "&7Location: &f{world} ({x}, {y}, {z})");
         }
+        loadReportManagementMessages(lang);
         antiXrayAlertMessage = lang.getString("messages.anti-xray-alert",
                 "{prefix}&f{player} &7mined &e{mineral} &7in &f{world} &8- &7rate: &e{rate}");
         antiXrayAlertHover = lang.getStringList("messages.anti-xray-alert-hover");
@@ -1970,6 +2063,861 @@ public class MainConfigManager {
 
     public List<String> getReportStaffNotifyHover() {
         return reportStaffNotifyHover;
+    }
+
+    public boolean isReportAutoResolveOnSanction() {
+        return reportAutoResolveOnSanction;
+    }
+
+    public boolean isReportNotifyReporterOnClose() {
+        return reportNotifyReporterOnClose;
+    }
+
+    public boolean isReportShowStaffNameToReporter() {
+        return reportShowStaffNameToReporter;
+    }
+
+    public boolean isReportCleanupEnabled() {
+        return reportCleanupEnabled;
+    }
+
+    public int getReportCleanupClosedMaxAgeDays() {
+        return reportCleanupClosedMaxAgeDays;
+    }
+
+    public String getReportsUsage() {
+        return reportsUsage;
+    }
+
+    public String getReportsStorageDisabled() {
+        return reportsStorageDisabled;
+    }
+
+    public String getReportsNotFound() {
+        return reportsNotFound;
+    }
+
+    public String getReportsInvalidId() {
+        return reportsInvalidId;
+    }
+
+    public String getReportsSelfRestricted() {
+        return reportsSelfRestricted;
+    }
+
+    public String getReportsAlreadyClaimed() {
+        return reportsAlreadyClaimed;
+    }
+
+    public String getReportsAlreadyClosed() {
+        return reportsAlreadyClosed;
+    }
+
+    public String getReportsNotClaimed() {
+        return reportsNotClaimed;
+    }
+
+    public String getReportsClaimedByOther() {
+        return reportsClaimedByOther;
+    }
+
+    public String getReportsClaimSuccess() {
+        return reportsClaimSuccess;
+    }
+
+    public String getReportsClaimBroadcast() {
+        return reportsClaimBroadcast;
+    }
+
+    public String getReportsUnclaimSuccess() {
+        return reportsUnclaimSuccess;
+    }
+
+    public String getReportsUnclaimBroadcast() {
+        return reportsUnclaimBroadcast;
+    }
+
+    public String getReportsResolveSuccess() {
+        return reportsResolveSuccess;
+    }
+
+    public String getReportsResolveBroadcast() {
+        return reportsResolveBroadcast;
+    }
+
+    public String getReportsAutoResolveStaff() {
+        return reportsAutoResolveStaff;
+    }
+
+    public String getReportsAutoResolveBroadcast() {
+        return reportsAutoResolveBroadcast;
+    }
+
+    public String getReportsRejectSuccess() {
+        return reportsRejectSuccess;
+    }
+
+    public String getReportsRejectBroadcast() {
+        return reportsRejectBroadcast;
+    }
+
+    public String getReportsDeleteSuccess() {
+        return reportsDeleteSuccess;
+    }
+
+    public String getReportsPurgeSuccess() {
+        return reportsPurgeSuccess;
+    }
+
+    public String getReportsPurgeEmpty() {
+        return reportsPurgeEmpty;
+    }
+
+    public String getReportsTpTargetSuccess() {
+        return reportsTpTargetSuccess;
+    }
+
+    public String getReportsTpLocationSuccess() {
+        return reportsTpLocationSuccess;
+    }
+
+    public String getReportsTpWorldMissing() {
+        return reportsTpWorldMissing;
+    }
+
+    public String getReportsReporterResolved() {
+        return reportsReporterResolved;
+    }
+
+    public String getReportsReporterResolvedAnonymous() {
+        return reportsReporterResolvedAnonymous;
+    }
+
+    public String getReportsReporterRejected() {
+        return reportsReporterRejected;
+    }
+
+    public String getReportsReporterRejectedAnonymous() {
+        return reportsReporterRejectedAnonymous;
+    }
+
+    public String getReportsModuleUnavailable() {
+        return reportsModuleUnavailable;
+    }
+
+    public String getReportsFreezeProtected() {
+        return reportsFreezeProtected;
+    }
+
+    public Material getGuiReportsFilterOpenMat() {
+        return guiReportsFilterOpenMat;
+    }
+
+    public Material getGuiReportsFilterClaimedMat() {
+        return guiReportsFilterClaimedMat;
+    }
+
+    public Material getGuiReportsFilterMineMat() {
+        return guiReportsFilterMineMat;
+    }
+
+    public Material getGuiReportsFilterClosedMat() {
+        return guiReportsFilterClosedMat;
+    }
+
+    public Material getGuiReportsFilterAllMat() {
+        return guiReportsFilterAllMat;
+    }
+
+    public Material getGuiReportsRefreshMat() {
+        return guiReportsRefreshMat;
+    }
+
+    public Material getGuiReportsPurgeMat() {
+        return guiReportsPurgeMat;
+    }
+
+    public Material getGuiReportsEmptyMat() {
+        return guiReportsEmptyMat;
+    }
+
+    public Material getGuiReportsInfoMat() {
+        return guiReportsInfoMat;
+    }
+
+    public Material getGuiReportsStatusOpenMat() {
+        return guiReportsStatusOpenMat;
+    }
+
+    public Material getGuiReportsStatusClaimedMat() {
+        return guiReportsStatusClaimedMat;
+    }
+
+    public Material getGuiReportsStatusResolvedMat() {
+        return guiReportsStatusResolvedMat;
+    }
+
+    public Material getGuiReportsStatusRejectedMat() {
+        return guiReportsStatusRejectedMat;
+    }
+
+    public Material getGuiReportsClaimMat() {
+        return guiReportsClaimMat;
+    }
+
+    public Material getGuiReportsUnclaimMat() {
+        return guiReportsUnclaimMat;
+    }
+
+    public Material getGuiReportsTakeoverMat() {
+        return guiReportsTakeoverMat;
+    }
+
+    public Material getGuiReportsLockedMat() {
+        return guiReportsLockedMat;
+    }
+
+    public Material getGuiReportsTpMat() {
+        return guiReportsTpMat;
+    }
+
+    public Material getGuiReportsInspectMat() {
+        return guiReportsInspectMat;
+    }
+
+    public Material getGuiReportsFreezeMat() {
+        return guiReportsFreezeMat;
+    }
+
+    public Material getGuiReportsSanctionMat() {
+        return guiReportsSanctionMat;
+    }
+
+    public Material getGuiReportsResolveMat() {
+        return guiReportsResolveMat;
+    }
+
+    public Material getGuiReportsRejectMat() {
+        return guiReportsRejectMat;
+    }
+
+    public Material getGuiReportsDeleteMat() {
+        return guiReportsDeleteMat;
+    }
+
+    public String getGuiReportsTitle() {
+        return guiReportsTitle;
+    }
+
+    public String getGuiReportsTitlePlayer() {
+        return guiReportsTitlePlayer;
+    }
+
+    public String getGuiReportsDetailTitle() {
+        return guiReportsDetailTitle;
+    }
+
+    public String getGuiReportsConfirmDeleteTitle() {
+        return guiReportsConfirmDeleteTitle;
+    }
+
+    public String getGuiReportsConfirmPurgeTitle() {
+        return guiReportsConfirmPurgeTitle;
+    }
+
+    public String getGuiReportsStatusOpen() {
+        return guiReportsStatusOpen;
+    }
+
+    public String getGuiReportsStatusClaimed() {
+        return guiReportsStatusClaimed;
+    }
+
+    public String getGuiReportsStatusResolved() {
+        return guiReportsStatusResolved;
+    }
+
+    public String getGuiReportsStatusRejected() {
+        return guiReportsStatusRejected;
+    }
+
+    public String getGuiReportsFilterOpenName() {
+        return guiReportsFilterOpenName;
+    }
+
+    public String getGuiReportsFilterClaimedName() {
+        return guiReportsFilterClaimedName;
+    }
+
+    public String getGuiReportsFilterMineName() {
+        return guiReportsFilterMineName;
+    }
+
+    public String getGuiReportsFilterClosedName() {
+        return guiReportsFilterClosedName;
+    }
+
+    public String getGuiReportsFilterAllName() {
+        return guiReportsFilterAllName;
+    }
+
+    public String getGuiReportsFilterOpenLabel() {
+        return guiReportsFilterOpenLabel;
+    }
+
+    public String getGuiReportsFilterClaimedLabel() {
+        return guiReportsFilterClaimedLabel;
+    }
+
+    public String getGuiReportsFilterMineLabel() {
+        return guiReportsFilterMineLabel;
+    }
+
+    public String getGuiReportsFilterClosedLabel() {
+        return guiReportsFilterClosedLabel;
+    }
+
+    public String getGuiReportsFilterAllLabel() {
+        return guiReportsFilterAllLabel;
+    }
+
+    public List<String> getGuiReportsFilterLore() {
+        return guiReportsFilterLore;
+    }
+
+    public String getGuiReportsListItemName() {
+        return guiReportsListItemName;
+    }
+
+    public List<String> getGuiReportsListItemLore() {
+        return guiReportsListItemLore;
+    }
+
+    public String getGuiReportsEmptyName() {
+        return guiReportsEmptyName;
+    }
+
+    public List<String> getGuiReportsEmptyLore() {
+        return guiReportsEmptyLore;
+    }
+
+    public String getGuiReportsRefreshName() {
+        return guiReportsRefreshName;
+    }
+
+    public List<String> getGuiReportsRefreshLore() {
+        return guiReportsRefreshLore;
+    }
+
+    public String getGuiReportsPurgeName() {
+        return guiReportsPurgeName;
+    }
+
+    public List<String> getGuiReportsPurgeLore() {
+        return guiReportsPurgeLore;
+    }
+
+    public String getGuiReportsPageInfoName() {
+        return guiReportsPageInfoName;
+    }
+
+    public List<String> getGuiReportsPageInfoLore() {
+        return guiReportsPageInfoLore;
+    }
+
+    public String getGuiReportsUnassignedLabel() {
+        return guiReportsUnassignedLabel;
+    }
+
+    public String getGuiReportsServerLine() {
+        return guiReportsServerLine;
+    }
+
+    public String getGuiReportsClearFilterHint() {
+        return guiReportsClearFilterHint;
+    }
+
+    public String getGuiReportsListHintDetail() {
+        return guiReportsListHintDetail;
+    }
+
+    public String getGuiReportsListHintTp() {
+        return guiReportsListHintTp;
+    }
+
+    public String getGuiReportsListHintQuickClaim() {
+        return guiReportsListHintQuickClaim;
+    }
+
+    public String getGuiReportsDetailTargetHeadName() {
+        return guiReportsDetailTargetHeadName;
+    }
+
+    public List<String> getGuiReportsDetailTargetHeadLore() {
+        return guiReportsDetailTargetHeadLore;
+    }
+
+    public String getGuiReportsDetailInfoName() {
+        return guiReportsDetailInfoName;
+    }
+
+    public List<String> getGuiReportsDetailInfoLore() {
+        return guiReportsDetailInfoLore;
+    }
+
+    public String getGuiReportsDetailStatusName() {
+        return guiReportsDetailStatusName;
+    }
+
+    public List<String> getGuiReportsDetailStatusLore() {
+        return guiReportsDetailStatusLore;
+    }
+
+    public String getGuiReportsDetailReporterName() {
+        return guiReportsDetailReporterName;
+    }
+
+    public List<String> getGuiReportsDetailReporterLore() {
+        return guiReportsDetailReporterLore;
+    }
+
+    public String getGuiReportsDetailNotifiedYes() {
+        return guiReportsDetailNotifiedYes;
+    }
+
+    public String getGuiReportsDetailNotifiedPending() {
+        return guiReportsDetailNotifiedPending;
+    }
+
+    public String getGuiReportsDetailNotClosed() {
+        return guiReportsDetailNotClosed;
+    }
+
+    public String getGuiReportsBtnClaimName() {
+        return guiReportsBtnClaimName;
+    }
+
+    public List<String> getGuiReportsBtnClaimLore() {
+        return guiReportsBtnClaimLore;
+    }
+
+    public String getGuiReportsBtnUnclaimName() {
+        return guiReportsBtnUnclaimName;
+    }
+
+    public List<String> getGuiReportsBtnUnclaimLore() {
+        return guiReportsBtnUnclaimLore;
+    }
+
+    public String getGuiReportsBtnTakeoverName() {
+        return guiReportsBtnTakeoverName;
+    }
+
+    public List<String> getGuiReportsBtnTakeoverLore() {
+        return guiReportsBtnTakeoverLore;
+    }
+
+    public String getGuiReportsBtnLockedName() {
+        return guiReportsBtnLockedName;
+    }
+
+    public List<String> getGuiReportsBtnLockedLore() {
+        return guiReportsBtnLockedLore;
+    }
+
+    public String getGuiReportsBtnClosedName() {
+        return guiReportsBtnClosedName;
+    }
+
+    public List<String> getGuiReportsBtnClosedLore() {
+        return guiReportsBtnClosedLore;
+    }
+
+    public String getGuiReportsBtnTpName() {
+        return guiReportsBtnTpName;
+    }
+
+    public List<String> getGuiReportsBtnTpLore() {
+        return guiReportsBtnTpLore;
+    }
+
+    public String getGuiReportsBtnInspectName() {
+        return guiReportsBtnInspectName;
+    }
+
+    public List<String> getGuiReportsBtnInspectLore() {
+        return guiReportsBtnInspectLore;
+    }
+
+    public String getGuiReportsBtnFreezeName() {
+        return guiReportsBtnFreezeName;
+    }
+
+    public List<String> getGuiReportsBtnFreezeLore() {
+        return guiReportsBtnFreezeLore;
+    }
+
+    public String getGuiReportsBtnSanctionName() {
+        return guiReportsBtnSanctionName;
+    }
+
+    public List<String> getGuiReportsBtnSanctionLore() {
+        return guiReportsBtnSanctionLore;
+    }
+
+    public String getGuiReportsBtnSanctionAutoResolveLine() {
+        return guiReportsBtnSanctionAutoResolveLine;
+    }
+
+    public String getGuiReportsBtnFreezeStatusFrozen() {
+        return guiReportsBtnFreezeStatusFrozen;
+    }
+
+    public String getGuiReportsBtnFreezeStatusNormal() {
+        return guiReportsBtnFreezeStatusNormal;
+    }
+
+    public String getGuiReportsBtnResolveName() {
+        return guiReportsBtnResolveName;
+    }
+
+    public List<String> getGuiReportsBtnResolveLore() {
+        return guiReportsBtnResolveLore;
+    }
+
+    public String getGuiReportsBtnRejectName() {
+        return guiReportsBtnRejectName;
+    }
+
+    public List<String> getGuiReportsBtnRejectLore() {
+        return guiReportsBtnRejectLore;
+    }
+
+    public String getGuiReportsBtnDeleteName() {
+        return guiReportsBtnDeleteName;
+    }
+
+    public List<String> getGuiReportsBtnDeleteLore() {
+        return guiReportsBtnDeleteLore;
+    }
+
+    public String getGuiReportsBackListLore() {
+        return guiReportsBackListLore;
+    }
+
+    public String getGuiReportsConfirmYesName() {
+        return guiReportsConfirmYesName;
+    }
+
+    public String getGuiReportsConfirmNoName() {
+        return guiReportsConfirmNoName;
+    }
+
+    public List<String> getGuiReportsConfirmDeleteYesLore() {
+        return guiReportsConfirmDeleteYesLore;
+    }
+
+    public List<String> getGuiReportsConfirmPurgeYesLore() {
+        return guiReportsConfirmPurgeYesLore;
+    }
+
+    public List<String> getGuiReportsConfirmNoLore() {
+        return guiReportsConfirmNoLore;
+    }
+
+    private void loadReportManagementMessages(FileConfiguration lang) {
+        reportsUsage = lang.getString("messages.reports-usage",
+                "&cUsage: &#FFD700/reports [open|claimed|mine|closed|all|view <#id>|<player>]");
+        reportsStorageDisabled = lang.getString("messages.reports-storage-disabled",
+                "&c&l✖ &cReport storage is disabled in config.yml.");
+        reportsNotFound = lang.getString("messages.reports-not-found",
+                "&c&l✖ &cNo report was found with that ID.");
+        reportsInvalidId = lang.getString("messages.reports-invalid-id",
+                "&c&l✖ &cInvalid report ID. Use a report number like &#FFD700#12&c.");
+        reportsSelfRestricted = lang.getString("messages.reports-self-restricted",
+                "&c&l✖ &cYou cannot manage a report filed against yourself.");
+        reportsAlreadyClaimed = lang.getString("messages.reports-already-claimed",
+                "&c&l✖ &cThis report is already claimed by &#FFD700{staff}&c.");
+        reportsAlreadyClosed = lang.getString("messages.reports-already-closed",
+                "&c&l✖ &cThis report is already closed.");
+        reportsNotClaimed = lang.getString("messages.reports-not-claimed",
+                "&c&l✖ &cThis report is not currently claimed.");
+        reportsClaimedByOther = lang.getString("messages.reports-claimed-by-other",
+                "&c&l✖ &cThis report is claimed by &#FFD700{staff}&c. Only they or an admin can modify it.");
+        reportsClaimSuccess = lang.getString("messages.reports-claim-success",
+                "&#00E676&l✔ &#E0E0E0You claimed report &#FFD700#{sequence} &#E0E0E0against &c{target}&#E0E0E0.");
+        reportsClaimBroadcast = lang.getString("messages.reports-claim-broadcast",
+                "&#555555[&#00B7FF&lREPORTS&#555555] &#FFD700{staff} &#E0E0E0claimed report &#FFFFFF#{sequence} &#E0E0E0against &c{target}&#E0E0E0.");
+        reportsUnclaimSuccess = lang.getString("messages.reports-unclaim-success",
+                "&#FFD700&l! &#E0E0E0You released report &#FFD700#{sequence} &#E0E0E0back to pending.");
+        reportsUnclaimBroadcast = lang.getString("messages.reports-unclaim-broadcast",
+                "&#555555[&#FFD700&lREPORTS&#555555] &#FFD700{staff} &#E0E0E0released report &#FFFFFF#{sequence} &#E0E0E0back to pending.");
+        reportsResolveSuccess = lang.getString("messages.reports-resolve-success",
+                "&#00E676&l✔ &#E0E0E0Report &#FFD700#{sequence} &#E0E0E0against &c{target} &#E0E0E0marked as &#00E676&lRESOLVED&#E0E0E0.");
+        reportsResolveBroadcast = lang.getString("messages.reports-resolve-broadcast",
+                "&#555555[&#00E676&lREPORTS&#555555] &#FFD700{staff} &#E0E0E0resolved report &#FFFFFF#{sequence} &#E0E0E0against &c{target}&#E0E0E0.");
+        reportsAutoResolveStaff = lang.getString("messages.reports-auto-resolve-staff",
+                "&#00E676&l✔ &#E0E0E0Claimed report &#FFD700#{sequence} &#E0E0E0against &c{target} &#E0E0E0was automatically &#00E676&lRESOLVED &#555555(&#FFD700{action}&#555555)&#E0E0E0.");
+        reportsAutoResolveBroadcast = lang.getString("messages.reports-auto-resolve-broadcast",
+                "&#555555[&#00E676&lREPORTS&#555555] &#FFD700{staff} &#E0E0E0auto-resolved report &#FFFFFF#{sequence} &#E0E0E0against &c{target} &#555555(&#FFD700{action}&#555555)&#E0E0E0.");
+        reportsRejectSuccess = lang.getString("messages.reports-reject-success",
+                "&c&l✖ &#E0E0E0Report &#FFD700#{sequence} &#E0E0E0against &c{target} &#E0E0E0marked as &c&lREJECTED&#E0E0E0.");
+        reportsRejectBroadcast = lang.getString("messages.reports-reject-broadcast",
+                "&#555555[&c&lREPORTS&#555555] &#FFD700{staff} &#E0E0E0rejected report &#FFFFFF#{sequence} &#E0E0E0against &c{target}&#E0E0E0.");
+        reportsDeleteSuccess = lang.getString("messages.reports-delete-success",
+                "&#00E676&l✔ &#E0E0E0Report &#FFD700#{sequence} &#E0E0E0has been permanently deleted.");
+        reportsPurgeSuccess = lang.getString("messages.reports-purge-success",
+                "&#00E676&l✔ &#E0E0E0Purged &#FFFFFF{amount} &#E0E0E0closed report(s).");
+        reportsPurgeEmpty = lang.getString("messages.reports-purge-empty",
+                "&c&l✖ &cThere are no closed reports to purge.");
+        reportsTpTargetSuccess = lang.getString("messages.reports-tp-target-success",
+                "&#00E676&l✔ &#E0E0E0Teleported to reported player &#FFD700{target}&#E0E0E0.");
+        reportsTpLocationSuccess = lang.getString("messages.reports-tp-location-success",
+                "&#00E676&l✔ &#E0E0E0Teleported to report &#FFD700#{sequence} &#E0E0E0location &#555555(&#E0E0E0{world}: {x}, {y}, {z}&#555555)&#E0E0E0.");
+        reportsTpWorldMissing = lang.getString("messages.reports-tp-world-missing",
+                "&c&l✖ &cWorld &#FFD700{world} &cis not loaded on this server &#555555(&#AAAAAAOrigin: {server}&#555555)&c.");
+        reportsReporterResolved = lang.getString("messages.reports-reporter-resolved",
+                "&#00E676&l✔ &#E0E0E0Your report &#FFD700#{sequence} &#E0E0E0against &c{target} &#E0E0E0was reviewed and &#00E676resolved &#E0E0E0by &#FFD700{staff}&#E0E0E0. Thank you!");
+        reportsReporterResolvedAnonymous = lang.getString("messages.reports-reporter-resolved-anonymous",
+                "&#00E676&l✔ &#E0E0E0Your report &#FFD700#{sequence} &#E0E0E0against &c{target} &#E0E0E0was reviewed and &#00E676resolved &#E0E0E0by the staff team. Thank you!");
+        reportsReporterRejected = lang.getString("messages.reports-reporter-rejected",
+                "&#FFD700&l! &#E0E0E0Your report &#FFD700#{sequence} &#E0E0E0against &c{target} &#E0E0E0was reviewed and closed as &crejected &#E0E0E0by &#FFD700{staff}&#E0E0E0.");
+        reportsReporterRejectedAnonymous = lang.getString("messages.reports-reporter-rejected-anonymous",
+                "&#FFD700&l! &#E0E0E0Your report &#FFD700#{sequence} &#E0E0E0against &c{target} &#E0E0E0was reviewed and closed as &crejected &#E0E0E0by the staff team.");
+        reportsModuleUnavailable = lang.getString("messages.reports-module-unavailable",
+                "&c&l✖ &cThe &#FFD700{module} &cmodule is currently disabled.");
+        reportsFreezeProtected = lang.getString("messages.reports-freeze-protected",
+                "&c&l✖ &cYou cannot freeze &#FFD700{target}&c.");
+
+        guiReportsTitle = lang.getString("gui.reports.title",
+                "&#222222ʀᴇᴘᴏʀᴛꜱ &#555555- &#FFD700{filter} &#555555({page}/{total})");
+        guiReportsTitlePlayer = lang.getString("gui.reports.title-player",
+                "&#222222ʀᴇᴘᴏʀᴛꜱ: &#FFD700{target} &#555555({page}/{total})");
+        guiReportsDetailTitle = lang.getString("gui.reports.detail-title",
+                "&#222222ʀᴇᴘᴏʀᴛ &#FFD700#{sequence} &#555555- &c{target}");
+        guiReportsConfirmDeleteTitle = lang.getString("gui.reports.confirm-delete-title",
+                "&#222222ᴅᴇʟᴇᴛᴇ ʀᴇᴘᴏʀᴛ &#FFD700#{sequence}");
+        guiReportsConfirmPurgeTitle = lang.getString("gui.reports.confirm-purge-title",
+                "&#222222ᴘᴜʀɢᴇ ᴄʟᴏꜱᴇᴅ ʀᴇᴘᴏʀᴛꜱ");
+
+        guiReportsStatusOpen = lang.getString("gui.reports.status.open", "&#FFD700● Pending");
+        guiReportsStatusClaimed = lang.getString("gui.reports.status.claimed", "&#00B7FF● In Review");
+        guiReportsStatusResolved = lang.getString("gui.reports.status.resolved", "&#00E676✔ Resolved");
+        guiReportsStatusRejected = lang.getString("gui.reports.status.rejected", "&c✖ Rejected");
+
+        guiReportsFilterOpenName = lang.getString("gui.reports.filters.open.name",
+                "&#FFD700&lPending &#555555(&#FFFFFF{count}&#555555)");
+        guiReportsFilterClaimedName = lang.getString("gui.reports.filters.claimed.name",
+                "&#00B7FF&lIn Review &#555555(&#FFFFFF{count}&#555555)");
+        guiReportsFilterMineName = lang.getString("gui.reports.filters.mine.name",
+                "&#FFD700&lMy Claims &#555555(&#FFFFFF{count}&#555555)");
+        guiReportsFilterClosedName = lang.getString("gui.reports.filters.closed.name",
+                "&#00E676&lClosed &#555555(&#FFFFFF{count}&#555555)");
+        guiReportsFilterAllName = lang.getString("gui.reports.filters.all.name",
+                "&#FFFFFF&lAll Reports &#555555(&#FFFFFF{count}&#555555)");
+
+        guiReportsFilterOpenLabel = lang.getString("gui.reports.filters.open.label", "Pending");
+        guiReportsFilterClaimedLabel = lang.getString("gui.reports.filters.claimed.label", "In Review");
+        guiReportsFilterMineLabel = lang.getString("gui.reports.filters.mine.label", "My Claims");
+        guiReportsFilterClosedLabel = lang.getString("gui.reports.filters.closed.label", "Closed");
+        guiReportsFilterAllLabel = lang.getString("gui.reports.filters.all.label", "All");
+        guiReportsFilterLore = getStringListOrDefault(lang, "gui.reports.filters.lore",
+                Arrays.asList("&#AAAAAAReports in this tab: &#FFFFFF{count}", "", "&#FFD700Click to filter"));
+
+        guiReportsListItemName = lang.getString("gui.reports.list.item-name",
+                "&#FFD700#{sequence} &#555555- &c&l{target}");
+        guiReportsListItemLore = getStringListOrDefault(lang, "gui.reports.list.item-lore",
+                Arrays.asList(
+                        "&#AAAAAAStatus: {status}",
+                        "&#AAAAAATarget: {target_status}",
+                        "&#AAAAAAReporter: &#FFD700{reporter}",
+                        "&#AAAAAAReason: &#E0E0E0{reason}",
+                        "&#AAAAAADate: &#E0E0E0{date} &#555555(&#AAAAAA{age}&#555555)",
+                        "&#AAAAAALocation: &#E0E0E0{world} &#555555(&#AAAAAA{x}, {y}, {z}&#555555)",
+                        "{server_line}",
+                        "&#AAAAAAHandled by: &#FFFFFF{staff}",
+                        "",
+                        "{hint_detail}",
+                        "{hint_tp}",
+                        "{hint_claim}"));
+        guiReportsUnassignedLabel = lang.getString("gui.reports.unassigned", "&#555555Unassigned");
+        guiReportsServerLine = lang.getString("gui.reports.server-line", "&#AAAAAAServer: &#FFFFFF{server}");
+        guiReportsListHintDetail = lang.getString("gui.reports.list.hint-detail",
+                "&#00E676▸ Left-Click: &#E0E0E0Open report details");
+        guiReportsListHintTp = lang.getString("gui.reports.list.hint-tp",
+                "&#00B7FF▸ Right-Click: &#E0E0E0Teleport to player");
+        guiReportsListHintQuickClaim = lang.getString("gui.reports.list.hint-quick-claim",
+                "&#FFD700▸ Shift + Left-Click: &#E0E0E0Quick claim");
+
+        guiReportsEmptyName = lang.getString("gui.reports.empty.name", "&#00E676&lNo reports here");
+        guiReportsEmptyLore = getStringListOrDefault(lang, "gui.reports.empty.lore",
+                Arrays.asList("&#AAAAAAThere are no reports matching", "&#AAAAAAthis filter right now."));
+        guiReportsRefreshName = lang.getString("gui.reports.refresh.name", "&#FFFFFF&lRefresh");
+        guiReportsRefreshLore = getStringListOrDefault(lang, "gui.reports.refresh.lore",
+                List.of("&#AAAAAAClick to reload live reports"));
+        guiReportsPurgeName = lang.getString("gui.reports.purge.name", "&c&lPurge Closed Reports");
+        guiReportsPurgeLore = getStringListOrDefault(lang, "gui.reports.purge.lore",
+                Arrays.asList("&#AAAAAAClosed reports: &#FFFFFF{closed}", "", "&cClick to permanently clear"));
+        guiReportsPageInfoName = lang.getString("gui.reports.page-info.name",
+                "&#FFD700Page &#FFFFFF{page}&#555555/&#FFFFFF{total}");
+        guiReportsPageInfoLore = getStringListOrDefault(lang, "gui.reports.page-info.lore",
+                Arrays.asList(
+                        "&#AAAAAAFilter: &#FFD700{filter}",
+                        "&#AAAAAAShowing: &#FFFFFF{count} &#555555/ &#AAAAAA{total-records}",
+                        "",
+                        "&#FFFFFFClick to view all reports"));
+        guiReportsClearFilterHint = lang.getString("gui.reports.clear-filter-hint",
+                "&#FFD700Click to clear player filter");
+
+        guiReportsDetailTargetHeadName = lang.getString("gui.reports.detail.target-head.name",
+                "&c&lReported: &#FFFFFF{target}");
+        guiReportsDetailTargetHeadLore = getStringListOrDefault(lang, "gui.reports.detail.target-head.lore",
+                Arrays.asList(
+                        "&#AAAAAAStatus: {target_status}",
+                        "&#AAAAAAOpen reports: &#FFD700{open_reports}",
+                        "",
+                        "&#AAAAAAHistory:",
+                        "&#555555▸ &#AAAAAABans: &c{bans} &#555555| &#AAAAAAMutes: &#FFD700{mutes}",
+                        "&#555555▸ &#AAAAAAWarns: &#FFD700{warns} &#555555| &#AAAAAAKicks: &#FFFFFF{kicks}"));
+        guiReportsDetailInfoName = lang.getString("gui.reports.detail.info.name",
+                "&#FFD700&lReport Details &#555555(#{sequence})");
+        guiReportsDetailInfoLore = getStringListOrDefault(lang, "gui.reports.detail.info.lore",
+                Arrays.asList(
+                        "&#AAAAAAReason: &#E0E0E0{reason}",
+                        "",
+                        "&#AAAAAADate: &#E0E0E0{date} &#555555(&#AAAAAA{age}&#555555)",
+                        "&#AAAAAALocation: &#E0E0E0{world} &#555555(&#AAAAAA{x}, {y}, {z}&#555555)",
+                        "{server_line}",
+                        "&#AAAAAAClaimed by: &#00B7FF{claimer}",
+                        "&#AAAAAAHandled by: &#00E676{handler}"));
+        guiReportsDetailStatusName = lang.getString("gui.reports.detail.status-card.name",
+                "&#FFFFFF&lStatus: {status}");
+        guiReportsDetailStatusLore = getStringListOrDefault(lang, "gui.reports.detail.status-card.lore",
+                Arrays.asList(
+                        "&#AAAAAACurrent state of report &#FFD700#{sequence}",
+                        "",
+                        "&#AAAAAAClaimed by: &#FFFFFF{claimer}",
+                        "&#AAAAAAClosed by: &#FFFFFF{handler}"));
+        guiReportsDetailReporterName = lang.getString("gui.reports.detail.reporter-head.name",
+                "&#FFD700&lReporter: &#FFFFFF{reporter}");
+        guiReportsDetailReporterLore = getStringListOrDefault(lang, "gui.reports.detail.reporter-head.lore",
+                Arrays.asList(
+                        "&#AAAAAAStatus: {reporter_status}",
+                        "&#AAAAAAReport location:",
+                        "&#E0E0E0{world} &#555555(&#AAAAAA{x}, {y}, {z}&#555555)",
+                        "",
+                        "&#AAAAAANotification: {notified_status}"));
+        guiReportsDetailNotifiedYes = lang.getString("gui.reports.detail.notified-yes", "&#00E676Delivered");
+        guiReportsDetailNotifiedPending = lang.getString("gui.reports.detail.notified-pending",
+                "&#FFD700Queued for next join");
+        guiReportsDetailNotClosed = lang.getString("gui.reports.detail.not-closed", "&#555555Pending closure");
+
+        guiReportsBtnClaimName = lang.getString("gui.reports.detail.actions.claim.name", "&#00E676&lClaim Report");
+        guiReportsBtnClaimLore = getStringListOrDefault(lang, "gui.reports.detail.actions.claim.lore",
+                Arrays.asList(
+                        "&#AAAAAAMark this report as under",
+                        "&#AAAAAAyour review and alert staff.",
+                        "",
+                        "&#00E676Click to claim"));
+        guiReportsBtnUnclaimName = lang.getString("gui.reports.detail.actions.unclaim.name", "&#FFD700&lRelease Claim");
+        guiReportsBtnUnclaimLore = getStringListOrDefault(lang, "gui.reports.detail.actions.unclaim.lore",
+                Arrays.asList(
+                        "&#AAAAAAReturn this report back to",
+                        "&#AAAAAApending for other staff.",
+                        "",
+                        "&#FFD700Click to unclaim"));
+        guiReportsBtnTakeoverName = lang.getString("gui.reports.detail.actions.takeover.name",
+                "&#FFD700&lTake Over Claim");
+        guiReportsBtnTakeoverLore = getStringListOrDefault(lang, "gui.reports.detail.actions.takeover.lore",
+                Arrays.asList(
+                        "&#AAAAAACurrently claimed by &#FFFFFF{claimer}&#AAAAAA.",
+                        "&#AAAAAATake control with override permission.",
+                        "",
+                        "&#FFD700Click to take over"));
+        guiReportsBtnLockedName = lang.getString("gui.reports.detail.actions.locked.name",
+                "&#AAAAAA&lClaimed by {claimer}");
+        guiReportsBtnLockedLore = getStringListOrDefault(lang, "gui.reports.detail.actions.locked.lore",
+                Arrays.asList("&#AAAAAAThis report is currently being", "&#AAAAAAhandled by another staff member."));
+        guiReportsBtnClosedName = lang.getString("gui.reports.detail.actions.closed.name", "&#AAAAAA&lReport Closed");
+        guiReportsBtnClosedLore = getStringListOrDefault(lang, "gui.reports.detail.actions.closed.lore",
+                Arrays.asList("&#AAAAAAStatus: {status}", "&#AAAAAAHandled by: &#FFFFFF{handler}"));
+
+        guiReportsBtnTpName = lang.getString("gui.reports.detail.actions.teleport.name", "&#00B7FF&lTeleport");
+        guiReportsBtnTpLore = getStringListOrDefault(lang, "gui.reports.detail.actions.teleport.lore",
+                Arrays.asList(
+                        "&#AAAAAATarget: {target_status}",
+                        "&#AAAAAALocation: &#E0E0E0{world} &#555555(&#AAAAAA{x}, {y}, {z}&#555555)",
+                        "",
+                        "&#00E676▸ Left-Click: &#E0E0E0TP to reported player",
+                        "&#FFD700▸ Right-Click: &#E0E0E0TP to report location"));
+        guiReportsBtnInspectName = lang.getString("gui.reports.detail.actions.inspect.name", "&#FFFFFF&lInspect Player");
+        guiReportsBtnInspectLore = getStringListOrDefault(lang, "gui.reports.detail.actions.inspect.lore",
+                Arrays.asList(
+                        "&#AAAAAAOpen full player profile (InvSee,",
+                        "&#AAAAAAAlts, History) or offline history.",
+                        "",
+                        "&#FFFFFFClick to inspect"));
+        guiReportsBtnFreezeName = lang.getString("gui.reports.detail.actions.freeze.name", "&#00D5FF&lFreeze Target");
+        guiReportsBtnFreezeLore = getStringListOrDefault(lang, "gui.reports.detail.actions.freeze.lore",
+                Arrays.asList(
+                        "&#AAAAAACurrent state: {freeze_status}",
+                        "&#AAAAAAFreeze the player for SS review.",
+                        "",
+                        "&#00D5FFClick to toggle freeze"));
+        guiReportsBtnFreezeStatusFrozen = lang.getString("gui.reports.detail.freeze-status-frozen", "&#00D5FF&lFROZEN");
+        guiReportsBtnFreezeStatusNormal = lang.getString("gui.reports.detail.freeze-status-normal", "&#AAAAAAFree");
+        guiReportsBtnSanctionName = lang.getString("gui.reports.detail.actions.sanction.name", "&c&lSanction Player");
+        guiReportsBtnSanctionLore = getStringListOrDefault(lang, "gui.reports.detail.actions.sanction.lore",
+                Arrays.asList(
+                        "&#AAAAAAOpen the sanction menu for",
+                        "&#FFFFFF{target}&#AAAAAA.",
+                        "{auto_resolve_line}",
+                        "",
+                        "&cClick to open sanctions"));
+        guiReportsBtnSanctionAutoResolveLine = lang.getString("gui.reports.detail.sanction-auto-resolve-line",
+                "&#00E676✦ Auto-resolves this report upon sanctioning");
+        guiReportsBtnResolveName = lang.getString("gui.reports.detail.actions.resolve.name",
+                "&#00E676&lMark as Resolved");
+        guiReportsBtnResolveLore = getStringListOrDefault(lang, "gui.reports.detail.actions.resolve.lore",
+                Arrays.asList(
+                        "&#AAAAAAClose this report as resolved",
+                        "&#AAAAAAand notify the reporter.",
+                        "",
+                        "&#00E676Click to resolve"));
+        guiReportsBtnRejectName = lang.getString("gui.reports.detail.actions.reject.name", "&c&lMark as Rejected");
+        guiReportsBtnRejectLore = getStringListOrDefault(lang, "gui.reports.detail.actions.reject.lore",
+                Arrays.asList(
+                        "&#AAAAAAClose this report as invalid",
+                        "&#AAAAAAor insufficient evidence.",
+                        "",
+                        "&cClick to reject"));
+        guiReportsBtnDeleteName = lang.getString("gui.reports.detail.actions.delete.name", "&4&lDelete Report");
+        guiReportsBtnDeleteLore = getStringListOrDefault(lang, "gui.reports.detail.actions.delete.lore",
+                Arrays.asList(
+                        "&#AAAAAAPermanently remove report &#FFD700#{sequence}",
+                        "&#AAAAAAfrom storage.",
+                        "",
+                        "&cClick to delete"));
+        guiReportsBackListLore = lang.getString("gui.reports.detail.back-lore",
+                "&#AAAAAAReturn to the reports list");
+
+        guiReportsConfirmYesName = lang.getString("gui.reports.confirm.yes-name", "&#00E676&lCONFIRM");
+        guiReportsConfirmNoName = lang.getString("gui.reports.confirm.no-name", "&c&lCANCEL");
+        guiReportsConfirmDeleteYesLore = getStringListOrDefault(lang, "gui.reports.confirm.delete-yes-lore",
+                Arrays.asList("&#AAAAAAPermanently delete report &#FFD700#{sequence}", "", "&#00E676Click to confirm"));
+        guiReportsConfirmPurgeYesLore = getStringListOrDefault(lang, "gui.reports.confirm.purge-yes-lore",
+                Arrays.asList("&#AAAAAAPermanently remove all &#FFFFFF{closed}", "&#AAAAAAclosed reports.", "",
+                        "&#00E676Click to confirm"));
+        guiReportsConfirmNoLore = getStringListOrDefault(lang, "gui.reports.confirm.no-lore",
+                Arrays.asList("&#AAAAAACancel and go back."));
+    }
+
+    private List<String> getStringListOrDefault(FileConfiguration cfg, String path, List<String> defaults) {
+        List<String> loaded = cfg.getStringList(path);
+        if (loaded == null || loaded.isEmpty()) {
+            return defaults;
+        }
+        return loaded;
     }
 
     public boolean isAntiXrayEnabled() {

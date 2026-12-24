@@ -17,7 +17,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import org.zkaleejoo.managers.ReportManager;
 import org.zkaleejoo.config.MainConfigManager.ClickActionType;
 
 public class ReportCommand implements CommandExecutor, TabCompleter {
@@ -108,95 +107,109 @@ public class ReportCommand implements CommandExecutor, TabCompleter {
         int y = loc != null ? loc.getBlockY() : 0;
         int z = loc != null ? loc.getBlockZ() : 0;
 
-        ReportManager.ReportRecordMeta reportMeta = plugin.getReportManager().recordReport(reporter.getName(),
-                reporter.getUniqueId(),
-                resolvedTargetName, targetUuid, reason, worldName, x, y, z);
         plugin.getReportManager().markReported(reporter.getUniqueId());
+        plugin.getReportManager().createReportAsync(reporter.getName(), reporter.getUniqueId(),
+                resolvedTargetName, targetUuid, reason, worldName, x, y, z)
+                .whenComplete((report, error) -> {
+                    if (error != null || report == null) {
+                        plugin.getLogger().warning("Could not record report from " + reporter.getName()
+                                + (error != null ? ": " + error.getMessage() : ""));
+                        return;
+                    }
 
-        if (plugin.getDiscordManager() != null) {
-            plugin.getDiscordManager().sendReportWebhook(reporter.getName(), resolvedTargetName, reason, worldName, x,
-                    y, z);
-        }
+                    if (plugin.getDiscordManager() != null) {
+                        plugin.getDiscordManager().sendReportWebhook(reporter.getName(), resolvedTargetName, reason,
+                                worldName, x, y, z, report.id(), report.sequentialIndex());
+                    }
 
-        if (plugin.getMainConfigManager().isReportNotifyEnabled()) {
-            String notifyPermission = plugin.getMainConfigManager().getReportNotifyPermission();
-            String notifyMessage = plugin.getMainConfigManager().getReportStaffNotify()
-                    .replace("{reporter}", reporter.getName())
-                    .replace("{target}", resolvedTargetName)
-                    .replace("{reason}", reason)
-                    .replace("{world}", worldName)
-                    .replace("{x}", String.valueOf(x))
-                    .replace("{y}", String.valueOf(y))
-                    .replace("{z}", String.valueOf(z))
-                    .replace("{id}", reportMeta.id())
-                    .replace("{sequence}", String.valueOf(reportMeta.sequentialIndex()));
+                    org.zkaleejoo.utils.FoliaCompat.runGlobal(plugin, () -> {
+                        if (plugin.getMainConfigManager().isReportNotifyEnabled()) {
+                            String notifyPermission = plugin.getMainConfigManager().getReportNotifyPermission();
+                            String notifyMessage = plugin.getMainConfigManager().getReportStaffNotify()
+                                    .replace("{reporter}", reporter.getName())
+                                    .replace("{target}", resolvedTargetName)
+                                    .replace("{reason}", reason)
+                                    .replace("{world}", worldName)
+                                    .replace("{x}", String.valueOf(x))
+                                    .replace("{y}", String.valueOf(y))
+                                    .replace("{z}", String.valueOf(z))
+                                    .replace("{id}", report.id())
+                                    .replace("{sequence}", String.valueOf(report.sequentialIndex()));
 
-            String clickAction = plugin.getMainConfigManager().getReportStaffClickCommandTemplate()
-                    .replace("{reporter}", reporter.getName())
-                    .replace("{target}", resolvedTargetName)
-                    .replace("{world}", worldName)
-                    .replace("{x}", String.valueOf(x))
-                    .replace("{y}", String.valueOf(y))
-                    .replace("{z}", String.valueOf(z))
-                    .replace("{reason}", reason)
-                    .replace("{id}", reportMeta.id())
-                    .replace("{sequence}", String.valueOf(reportMeta.sequentialIndex()));
+                            String clickAction = plugin.getMainConfigManager().getReportStaffClickCommandTemplate()
+                                    .replace("{reporter}", reporter.getName())
+                                    .replace("{target}", resolvedTargetName)
+                                    .replace("{world}", worldName)
+                                    .replace("{x}", String.valueOf(x))
+                                    .replace("{y}", String.valueOf(y))
+                                    .replace("{z}", String.valueOf(z))
+                                    .replace("{reason}", reason)
+                                    .replace("{id}", report.id())
+                                    .replace("{sequence}", String.valueOf(report.sequentialIndex()));
 
-            for (Player online : Bukkit.getOnlinePlayers()) {
-                if (online == null)
-                    continue;
-                if (notifyPermission != null && !notifyPermission.isEmpty()
-                        && !online.hasPermission(notifyPermission)) {
-                    continue;
-                }
+                            for (Player online : Bukkit.getOnlinePlayers()) {
+                                if (online == null)
+                                    continue;
+                                if (notifyPermission != null && !notifyPermission.isEmpty()
+                                        && !online.hasPermission(notifyPermission)) {
+                                    continue;
+                                }
 
-                String parsedAction = clickAction.replace("{staff}", online.getName());
-                Component notification = MessageUtils.legacyToComponentNoItalic(notifyMessage);
+                                String parsedAction = clickAction.replace("{staff}", online.getName());
+                                Component notification = MessageUtils.legacyToComponentNoItalic(notifyMessage);
 
-                if (plugin.getMainConfigManager().isReportStaffClickEnabled() && parsedAction != null
-                        && !parsedAction.isBlank()) {
-                    Component hover = Component.empty();
-                    boolean hasHoverLines = false;
-                    for (String hoverLine : plugin.getMainConfigManager().getReportStaffNotifyHover()) {
-                        String parsedHover = hoverLine
-                                .replace("{staff}", online.getName())
-                                .replace("{reporter}", reporter.getName())
-                                .replace("{target}", resolvedTargetName)
-                                .replace("{world}", worldName)
-                                .replace("{x}", String.valueOf(x))
-                                .replace("{y}", String.valueOf(y))
-                                .replace("{z}", String.valueOf(z))
-                                .replace("{reason}", reason)
-                                .replace("{id}", reportMeta.id())
-                                .replace("{sequence}", String.valueOf(reportMeta.sequentialIndex()));
-                        if (hasHoverLines) {
-                            hover = hover.append(Component.newline());
+                                if (plugin.getMainConfigManager().isReportStaffClickEnabled() && parsedAction != null
+                                        && !parsedAction.isBlank()) {
+                                    Component hover = Component.empty();
+                                    boolean hasHoverLines = false;
+                                    for (String hoverLine : plugin.getMainConfigManager().getReportStaffNotifyHover()) {
+                                        String parsedHover = hoverLine
+                                                .replace("{staff}", online.getName())
+                                                .replace("{reporter}", reporter.getName())
+                                                .replace("{target}", resolvedTargetName)
+                                                .replace("{world}", worldName)
+                                                .replace("{x}", String.valueOf(x))
+                                                .replace("{y}", String.valueOf(y))
+                                                .replace("{z}", String.valueOf(z))
+                                                .replace("{reason}", reason)
+                                                .replace("{id}", report.id())
+                                                .replace("{sequence}", String.valueOf(report.sequentialIndex()));
+                                        if (hasHoverLines) {
+                                            hover = hover.append(Component.newline());
+                                        }
+                                        hover = hover.append(
+                                                java.util.Objects.requireNonNull(
+                                                        MessageUtils.legacyToComponentNoItalic(parsedHover)));
+                                        hasHoverLines = true;
+                                    }
+
+                                    if (plugin.getMainConfigManager()
+                                            .getReportStaffClickActionType() == ClickActionType.RUN_COMMAND) {
+                                        notification = notification.clickEvent(ClickEvent.runCommand(parsedAction));
+                                    } else {
+                                        notification = notification.clickEvent(ClickEvent.suggestCommand(parsedAction));
+                                    }
+                                    if (hasHoverLines) {
+                                        notification = notification.hoverEvent(HoverEvent.showText(hover));
+                                    }
+                                }
+
+                                online.sendMessage(notification);
+                            }
                         }
-                        hover = hover.append(
-                                java.util.Objects.requireNonNull(MessageUtils.legacyToComponentNoItalic(parsedHover)));
-                        hasHoverLines = true;
-                    }
 
-                    if (plugin.getMainConfigManager().getReportStaffClickActionType() == ClickActionType.RUN_COMMAND) {
-                        notification = notification.clickEvent(ClickEvent.runCommand(parsedAction));
-                    } else {
-                        notification = notification.clickEvent(ClickEvent.suggestCommand(parsedAction));
-                    }
-                    if (hasHoverLines) {
-                        notification = notification.hoverEvent(HoverEvent.showText(hover));
-                    }
-                }
-
-                online.sendMessage(notification);
-
-            }
-        }
-
-        reporter.sendMessage(MessageUtils.getColoredMessage(
-                plugin.getMainConfigManager().getPrefix() + plugin.getMainConfigManager().getReportSent()
-                        .replace("{id}", reportMeta.id())
-                        .replace("{sequence}", String.valueOf(reportMeta.sequentialIndex()))
-                        .replace("{target}", resolvedTargetName)));
+                        if (reporter.isOnline()) {
+                            org.zkaleejoo.utils.FoliaCompat.runForEntity(plugin, reporter, () -> reporter.sendMessage(
+                                    MessageUtils.getColoredMessage(
+                                            plugin.getMainConfigManager().getPrefix()
+                                                    + plugin.getMainConfigManager().getReportSent()
+                                                            .replace("{id}", report.id())
+                                                            .replace("{sequence}",
+                                                                    String.valueOf(report.sequentialIndex()))
+                                                            .replace("{target}", resolvedTargetName))));
+                        }
+                    });
+                });
 
         return true;
     }

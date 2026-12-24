@@ -107,6 +107,31 @@ public class DatabaseManager {
                     "updated_at BIGINT NOT NULL, " +
                     "server_id VARCHAR(64))");
 
+            stmt.executeUpdate("CREATE TABLE IF NOT EXISTS MaxStaff_reports (" +
+                    "id VARCHAR(36) PRIMARY KEY, " +
+                    "sequential_index BIGINT NOT NULL AUTO_INCREMENT, " +
+                    "reporter_name VARCHAR(16) NOT NULL, " +
+                    "reporter_uuid VARCHAR(36), " +
+                    "target_name VARCHAR(16) NOT NULL, " +
+                    "target_uuid VARCHAR(36), " +
+                    "reason TEXT NOT NULL, " +
+                    "world VARCHAR(64), " +
+                    "x INT NOT NULL DEFAULT 0, " +
+                    "y INT NOT NULL DEFAULT 0, " +
+                    "z INT NOT NULL DEFAULT 0, " +
+                    "server_id VARCHAR(64), " +
+                    "created_at BIGINT NOT NULL, " +
+                    "timestamp_label VARCHAR(32), " +
+                    "status VARCHAR(16) NOT NULL DEFAULT 'OPEN', " +
+                    "claimed_by_name VARCHAR(16), " +
+                    "claimed_by_uuid VARCHAR(36), " +
+                    "claimed_at BIGINT NOT NULL DEFAULT 0, " +
+                    "handled_by_name VARCHAR(16), " +
+                    "handled_by_uuid VARCHAR(36), " +
+                    "resolved_at BIGINT NOT NULL DEFAULT 0, " +
+                    "reporter_notified BOOLEAN NOT NULL DEFAULT FALSE, " +
+                    "UNIQUE KEY uq_reports_sequence (sequential_index))");
+
         migrateTables(conn, stmt);
 
 
@@ -149,6 +174,14 @@ public class DatabaseManager {
 
         createIndexIfMissing(conn, stmt, "MaxStaff_name_cache", "idx_name_cache_last_name", "last_name");
         createIndexIfMissing(conn, stmt, "MaxStaff_vanish_states", "idx_vanish_enabled", "enabled");
+
+        createIndexIfMissing(conn, stmt, "MaxStaff_reports", "idx_reports_status_created", "status, created_at");
+        createIndexIfMissing(conn, stmt, "MaxStaff_reports", "idx_reports_target_name", "target_name");
+        createIndexIfMissing(conn, stmt, "MaxStaff_reports", "idx_reports_reporter_notify",
+                "reporter_uuid, reporter_notified, status");
+        createIndexIfMissing(conn, stmt, "MaxStaff_reports", "idx_reports_claimed_target",
+                "status, claimed_by_uuid, target_name");
+        createIndexIfMissing(conn, stmt, "MaxStaff_reports", "idx_reports_resolved_at", "status, resolved_at");
     }
 
     private boolean columnExists(Connection conn, String tableName, String columnName) throws SQLException {

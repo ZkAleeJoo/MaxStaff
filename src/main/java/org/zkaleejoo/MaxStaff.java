@@ -41,6 +41,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.zkaleejoo.config.CustomConfig;
 import org.zkaleejoo.listeners.AntiXrayListener;
+import org.zkaleejoo.listeners.ReportJoinListener;
 import org.zkaleejoo.listeners.VanishProtectionListener;
 
 public class MaxStaff extends JavaPlugin {
@@ -82,7 +83,6 @@ public class MaxStaff extends JavaPlugin {
 
         chatManager = new ChatManager(this);
         this.discordManager = new DiscordManager(this);
-        reportManager = new ReportManager(this);
         inventorySnapshotManager = new InventorySnapshotManager(this);
         clientTrackerManager = new ClientTrackerManager(this);
         if (isModuleEnabled("client-tracker")) {
@@ -120,6 +120,11 @@ public class MaxStaff extends JavaPlugin {
             Bukkit.getConsoleSender().sendMessage(MessageUtils.getColoredMessage(
                     "&c&lMaxStaff &8» &fYAML punishment storage is single-server only. &fNetwork-wide &asynchronization requires &fdatabase.enabled=true."));
         }
+
+        reportManager = new ReportManager(this);
+        Bukkit.getConsoleSender().sendMessage(MessageUtils.getColoredMessage(
+                "&c&lMaxStaff &8» &fReports storage loaded: "
+                        + (reportManager.isUsingMysql() ? "MySQL" : "Local (YAML)")));
 
         registerCommands();
         registerEvents();
@@ -260,6 +265,11 @@ public class MaxStaff extends JavaPlugin {
             guiListener.endAllSyncSessions();
         }
 
+        if (reportManager != null) {
+            reportManager.refreshCountsAsync();
+            reportManager.runClosedCleanupAsync();
+        }
+
         if (inventorySnapshotManager != null) {
             for (org.bukkit.entity.Player player : Bukkit.getOnlinePlayers()) {
                 inventorySnapshotManager.saveSnapshot(player);
@@ -365,11 +375,14 @@ public class MaxStaff extends JavaPlugin {
         }
         if ((isModuleEnabled("sanctions-gui") && isModuleEnabled("punishments")) || isModuleEnabled("punishments")
                 || isModuleEnabled("invsee") || isModuleEnabled("revive") || isModuleEnabled("alts")
-                || isModuleEnabled("gamemode-gui") || isModuleEnabled("anti-xray")) {
+                || isModuleEnabled("gamemode-gui") || isModuleEnabled("anti-xray") || isModuleEnabled("reports")) {
             guiListener = new GuiListener(this);
             getServer().getPluginManager().registerEvents(guiListener, this);
         } else {
             guiListener = null;
+        }
+        if (isModuleEnabled("reports")) {
+            getServer().getPluginManager().registerEvents(new ReportJoinListener(this), this);
         }
         if (isModuleEnabled("freeze")) {
             getServer().getPluginManager().registerEvents(new FreezeListener(this), this);
@@ -436,6 +449,11 @@ public class MaxStaff extends JavaPlugin {
 
         if (guiListener != null) {
             guiListener.endAllSyncSessions();
+        }
+
+        if (reportManager != null) {
+            reportManager.refreshCountsAsync();
+            reportManager.runClosedCleanupAsync();
         }
 
         HandlerList.unregisterAll(this);

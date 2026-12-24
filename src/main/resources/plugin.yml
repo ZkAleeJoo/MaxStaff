@@ -91,6 +91,10 @@ commands:
     description: Report a player
     aliases: [reportar]
     permission: maxstaff.report
+  reports:
+    description: Open and manage player reports
+    aliases: [reportes]
+    permission: maxstaff.reports.view
   invsee:
     description: View a player inventory in real time
   revive:
@@ -137,6 +141,10 @@ permissions:
       maxstaff.report: true
       maxstaff.report.notify: true
       maxstaff.report.bypass: true
+      maxstaff.reports.view: true
+      maxstaff.reports.manage: true
+      maxstaff.reports.delete: true
+      maxstaff.reports.override: true
       maxstaff.invsee: true
       maxstaff.revive: true
       maxstaff.fly: true
@@ -234,6 +242,18 @@ permissions:
     default: op
   maxstaff.report.bypass:
     description: Allows bypassing report cooldowns.
+    default: op
+  maxstaff.reports.view:
+    description: Allows opening the /reports GUI to inspect player reports.
+    default: op
+  maxstaff.reports.manage:
+    description: Allows claiming, unclaiming, resolving, and rejecting reports in /reports.
+    default: op
+  maxstaff.reports.delete:
+    description: Allows permanently deleting or purging closed reports in /reports.
+    default: op
+  maxstaff.reports.override:
+    description: Allows taking over or modifying reports claimed by another staff member.
     default: op
   maxstaff.invsee:
     description: Allows using /invsee.
